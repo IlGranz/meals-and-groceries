@@ -38,7 +38,24 @@
 --colore-bordi:color-mix(in srgb,var(--colore-testo) 15%,var(--colore-sfondo));
 --colore-riquadri:color-mix(in srgb,var(--colore-sfondo) 82%,var(--bianco));
 --colore-selezionato:color-mix(in srgb,var(--colore-bottoni) 30%,var(--bianco));
---colore-fumetto:color-mix(in srgb,var(--colore-bottoni) 25%,var(--bianco))}
+--colore-fumetto:color-mix(in srgb,var(--colore-bottoni) 25%,var(--bianco));
+
+/* ===== 4. ANIMATIONS: how long each movement lasts (1000ms = 1 second) ===== */
+--durata-pannello-apre:1260ms;   /* choice panel sliding up */
+--durata-pannello-chiude:780ms;  /* choice panel sliding back down */
+--durata-messaggio:400ms;        /* message at the bottom sliding up */
+--durata-rimbalzo:480ms;         /* + and - buttons bouncing */
+--durata-scelta:300ms;           /* chosen option bouncing */
+--durata-scintilla:500ms;        /* dot flying up from the chosen option */
+--durata-spunta:660ms;           /* line crossing out a ticked product */
+--durata-contatore:660ms;        /* number on the Lista tab sliding */
+--durata-campo:260ms;            /* each letter of a field name rising */
+--durata-scheda:780ms;           /* light tab sliding under Lista, Pasti, Ricette */
+/* curves: how a movement speeds up and slows down */
+--curva-frena:cubic-bezier(0.23,1,0.32,1);
+--curva-pannello:cubic-bezier(0.32,0.72,0,1);
+--curva-sposta:cubic-bezier(0.77,0,0.175,1)}
+@media(prefers-reduced-motion:reduce){:root{--durata-pannello-apre:200ms;--durata-pannello-chiude:150ms;--durata-rimbalzo:0ms;--durata-scelta:0ms;--durata-scintilla:0ms;--durata-contatore:0ms;--durata-campo:0ms;--durata-scheda:0ms}}
 
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--colore-sfondo);color:var(--colore-testo);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
@@ -46,10 +63,14 @@ header{background:var(--colore-fascia);color:var(--colore-testo-fascia);padding:
 .wrap{max-width:760px;margin:0 auto}
 h1{font-size:clamp(30px,6vw,42px);line-height:1.05;margin:0 0 4px;font-weight:800;text-wrap:balance}
 #stato{margin:0;font-size:14px;min-height:21px;opacity:.85}
-nav{display:flex;gap:4px;margin-top:16px}
+nav{display:flex;gap:4px;margin-top:16px;position:relative}
 nav a{flex:1;text-align:center;padding:12px 6px;color:var(--colore-testo-fascia);text-decoration:none;font-weight:700;border-radius:12px 12px 0 0;opacity:.8}
-nav a.on{background:var(--colore-sfondo);color:var(--colore-testo);opacity:1}
-.badge{display:inline-block;background:var(--colore-bottoni);color:var(--colore-testo-bottoni);border-radius:99px;padding:0 8px;font-size:13px;margin-left:6px}
+nav a{position:relative;z-index:1}
+nav a.on{color:var(--colore-testo);opacity:1}
+.tab-ind{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--colore-sfondo);border-radius:12px 12px 0 0}
+.tab-ind.go{transition:transform var(--durata-scheda) var(--curva-sposta),width var(--durata-scheda) var(--curva-sposta)}
+.badge{display:inline-block;background:var(--colore-bottoni);color:var(--colore-testo-bottoni);border-radius:99px;padding:0 8px;font-size:13px;margin-left:6px;overflow:hidden;vertical-align:1px}
+.badge span{display:inline-block}
 main{padding:20px max(5vw,16px) 60px}
 section[hidden],[hidden]{display:none!important}
 h2{font-size:22px;margin:28px 0 10px;line-height:1.2}
@@ -72,7 +93,8 @@ textarea{min-height:190px;line-height:1.5;resize:vertical}
 .item .n{font-weight:500}
 .item small{display:block;color:var(--colore-testo-secondario);font-size:13px;line-height:1.3}
 .item .q{white-space:nowrap;font-weight:700;margin-left:auto}
-.item.done .n,.item.done .q{text-decoration:line-through;color:var(--colore-testo-secondario)}
+.item .n,.item .q{background:linear-gradient(currentColor,currentColor) no-repeat 0 55%/0 2px;transition:background-size var(--durata-spunta) var(--curva-frena),color var(--durata-spunta) ease}
+.item.done .n,.item.done .q{background-size:100% 2px;color:var(--colore-testo-secondario)}
 .item.off .n,.item.off .q{color:var(--colore-testo-secondario)}
 .x{width:44px;height:44px;border:0;background:none;color:var(--colore-testo-secondario);font-size:22px;cursor:pointer;border-radius:10px;flex:none}
 .empty{padding:22px;border:1.5px dashed var(--colore-bordi);border-radius:16px;color:var(--colore-testo-secondario);text-align:center}
@@ -80,8 +102,9 @@ textarea{min-height:190px;line-height:1.5;resize:vertical}
 .msg{margin-top:30px;padding:18px;border-radius:20px;background:var(--colore-riquadri);border:1px solid var(--colore-bordi)}
 .bubble{background:var(--colore-fumetto);border-radius:16px 16px 16px 4px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin:12px 0;user-select:all;max-height:420px;overflow:auto}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
-.field span{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.field>span{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
 .meals{display:grid;gap:10px}
+#v-pasti>.fld{margin-bottom:12px}
 .meal{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--colore-riquadri);border:2px solid var(--colore-bordi)}
 .meal.on{border-color:var(--colore-accento);background:var(--colore-selezionato)}
 .meal b{display:block;line-height:1.25}
@@ -105,14 +128,43 @@ legend{font-weight:700;margin-bottom:8px;padding:0}
 .chip span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--colore-bordi);background:var(--colore-riquadri);font-weight:500}
 .chip input:checked+span{background:var(--colore-selezionato);border-color:var(--colore-accento);color:var(--colore-accento);font-weight:700}
 .chip input:focus-visible+span{outline:3px solid var(--colore-accento);outline-offset:2px}
-.sheet{position:fixed;inset:0;background:rgb(0 0 0/.4);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/0);display:flex;align-items:flex-end;justify-content:center;z-index:5;visibility:hidden;pointer-events:none;transition:background-color var(--durata-pannello-chiude) ease,visibility 0s linear var(--durata-pannello-chiude)}
+.sheet.open{background:rgb(0 0 0/.4);visibility:visible;pointer-events:auto;transition:background-color var(--durata-pannello-apre) ease,visibility 0s}
+.sheet .panel{transform:translateY(calc(100% + 40px));transition:transform var(--durata-pannello-chiude) var(--curva-pannello)}
+.sheet.open .panel{transform:none;transition:transform var(--durata-pannello-apre) var(--curva-pannello)}
 .panel{background:var(--colore-sfondo);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px max(4vw,18px) 26px}
 @media(min-width:700px){.sheet{align-items:center}.panel{border-radius:22px}}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--colore-testo);color:var(--colore-sfondo);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
-#toast.on{opacity:1}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;transform:translateY(calc(100% + 20px));background:var(--colore-testo);color:var(--colore-sfondo);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity var(--durata-messaggio) ease,transform var(--durata-messaggio) ease;pointer-events:none;max-width:90vw;z-index:9}
+#toast.on{opacity:1;transform:none}
 details{margin-top:40px;color:var(--colore-testo-secondario);font-size:14px}
 details code{overflow-wrap:anywhere}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+/* choosing alternatives: bounce and dot from Uiverse.io by 00Kubi - https://uiverse.io/00Kubi/smooth-termite-31
+   MIT License, Copyright (c) 00Kubi (Kubi) */
+.live .chip input:checked+span{animation:scelta var(--durata-scelta) ease}
+.live .chip input:checked+span::before{content:"";position:absolute;left:50%;top:-9px;width:5px;height:5px;border-radius:50%;background:color-mix(in srgb,var(--colore-bottoni) 60%,var(--colore-testo));opacity:0;animation:scintilla var(--durata-scintilla) ease forwards}
+.chip span{position:relative}
+@keyframes scelta{0%{transform:scale(.95)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes scintilla{0%{opacity:0;transform:translateX(-50%) translateY(0)}50%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+/* field names that rise letter by letter and stop on the border:
+   floating label from Uiverse.io by alexruix - https://uiverse.io/alexruix/slippery-snail-18
+   MIT License, Copyright (c) alexruix (Alex Ruiz)
+   letter-by-letter rise from Uiverse.io by AbanoubMagdy1 - https://uiverse.io/AbanoubMagdy1/afraid-yak-99
+   MIT License, Copyright (c) AbanoubMagdy1 (Abanoub Magdy) */
+main,.panel{--fondo:var(--colore-sfondo)}
+.msg,form.card{--fondo:var(--colore-riquadri)}
+.fld{position:relative;display:block;margin-top:10px}
+.fld>input{background:transparent;transition:border-color 150ms ease}
+.fld>input:focus{outline:none;border-color:var(--colore-accento)}
+.fld>input::placeholder{opacity:0;transition:opacity 150ms ease}
+.fld>input:focus::placeholder{opacity:.6}
+.fld>.lab{position:absolute;left:9px;top:10px;display:flex;pointer-events:none;color:var(--colore-testo-secondario);line-height:24px;white-space:pre;margin:0;font-size:16px;font-weight:400}
+.fld .chr{display:inline-block;background:var(--fondo);transition:transform var(--durata-campo) var(--curva-frena),font-size var(--durata-campo) var(--curva-frena),color 200ms ease;transition-delay:calc(var(--i)*var(--passo))}
+.fld>input:focus+.lab .chr,.fld>input:not(:placeholder-shown)+.lab .chr{transform:translateY(-22px);font-size:13px;color:var(--colore-accento);font-weight:500}
+/* pad only the outer letters, so the cut in the border never covers a neighbouring letter */
+.fld .chr:first-child{box-shadow:-3px 0 0 var(--fondo)}
+.fld .chr:last-child{box-shadow:3px 0 0 var(--fondo)}
+.row>.fld{flex:1 1 200px;margin-top:0}
+@media(prefers-reduced-motion:reduce){#toast{transform:none}.fld .chr{transition-delay:0s}}
 </style>
 </head>
 <body>
@@ -120,6 +172,7 @@ details code{overflow-wrap:anywhere}
   <h1>Pasti e spesa</h1>
   <p id="stato">Caricamento…</p>
   <nav>
+    <span class="tab-ind" id="tab-ind"></span>
     <a href="#lista" id="t-lista">Lista<span class="badge" id="b-lista" hidden></span></a>
     <a href="#pasti" id="t-pasti">Pasti</a>
     <a href="#ricette" id="t-ricette">Ricette</a>
@@ -164,7 +217,7 @@ details code{overflow-wrap:anywhere}
 
 <section id="v-pasti" hidden>
   <p class="sum" id="p-sum"></p>
-  <input type="search" id="i-cerca" placeholder="Cerca una ricetta" aria-label="Cerca una ricetta" style="margin-bottom:12px">
+  <input type="search" id="i-cerca" placeholder="Cerca una ricetta" aria-label="Cerca una ricetta">
   <div class="meals" id="p-list"></div>
   <h2>Salse</h2>
   <p class="sum">Di solito te le propone l'app quando aggiungi una ricetta. Qui puoi aggiungerne in più.</p>
@@ -200,7 +253,7 @@ details code{overflow-wrap:anywhere}
 
 </main>
 
-<div class="sheet" id="sheet" hidden>
+<div class="sheet" id="sheet" aria-hidden="true">
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="s-title">
     <h2 id="s-title" style="margin-top:0"></h2>
     <div id="s-body"></div>
@@ -233,6 +286,7 @@ const salseOf=r=>(Array.isArray(r.salse)?r.salse:[]).map(id=>SAL.find(s=>s.id===
 
 let db=null,R=[],SAL=[],E=[],S={telefono:'',saluto:''},editId,editKind='ricette',cerca='',readOnly=false,sheetId=null,sheetMode='add';
 let P={sel:{},presi:{},servono:{},salse:{},scelte:{},salsaDi:{}};
+const dur=n=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n))||0;
 const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2600)};
 const fail=e=>{if(e&&e.code==='codice')toast('Collegamento non valido: ricollega l\'app');else toast(navigator.onLine?'Non salvato nel Foglio, riprova':'Sei offline: modifica non salvata')};
 const queues={};
@@ -273,10 +327,14 @@ function message(items){
 function waNumber(t){t=String(t||'').replace(/[^\d+]/g,'');if(t.startsWith('+'))t=t.slice(1);else if(t.startsWith('00'))t=t.slice(2);else if(/^3\d{8,9}$/.test(t))t='39'+t;return t.replace(/\D/g,'')}
 const itemRow=(i,checked,cls)=>`<div class="item${cls}"><label><input type="checkbox" data-k="${esc(i.k)}" data-b="${i.base?1:0}"${checked?' checked':''}><span><span class="n">${esc(cap(i.nome))}</span>${i.src.length?`<small>${esc(i.src.join(', '))}</small>`:''}</span><span class="q">${esc(fq(i.q,i.u))}</span></label>${i.extra.length?`<button class="x" type="button" data-x="${esc(i.extra.join(','))}" aria-label="Togli ${esc(i.nome)}">×</button>`:''}</div>`;
 
-function renderLista(){
+let listaFerma=false;
+function renderLista(keep){
+  if(listaFerma)keep=true;
   const items=build(),norm=items.filter(i=>!i.base),bases=items.filter(i=>i.base),todo=items.filter(needed).length;
   const nMeals=Object.values(P.sel).reduce((a,b)=>a+(b>0?b:0),0);
-  const b=$('#b-lista');b.hidden=!todo;b.textContent=todo;
+  const b=$('#b-lista'),old=b.dataset.n;b.hidden=!todo;
+  if(old!==String(todo)){b.innerHTML=`<span>${todo}</span>`;b.dataset.n=todo;
+    if(old&&+old&&todo)b.firstChild.animate([{transform:`translateY(${todo>old?80:-80}%)`,opacity:0},{transform:'none',opacity:1}],{duration:dur('--durata-contatore'),easing:'cubic-bezier(0.23,1,0.32,1)'})}
   $('#l-sum').textContent=items.length?`${todo} da prendere`+(nMeals?` · da ${nMeals} ${nMeals===1?'pasto':'pasti'}`:''):'';
   let h='';
   if(!items.length)h='<div class="empty">La lista è vuota. Scegli i pasti nella scheda <a href="#pasti">Pasti</a> oppure aggiungi un prodotto qui sopra.</div>';
@@ -285,7 +343,7 @@ function renderLista(){
       return g.length?`<h3>${esc(r)}</h3>`+g.map(i=>itemRow(i,P.presi[i.k],P.presi[i.k]?' done':'')).join(''):''}).join('');
     if(bases.length)h+=`<h3>Basi di casa</h3><p class="hint">Di solito ci sono già: spunta solo quelle che mancano e finiscono nel messaggio.</p>`+bases.sort((a,b)=>a.nome.localeCompare(b.nome,'it')).map(i=>itemRow(i,P.servono[i.k],P.servono[i.k]?'':' off')).join('');
   }
-  $('#l-items').innerHTML=h;
+  if(!keep)$('#l-items').innerHTML=h;
   const m=message(items),t=waNumber(S.telefono);
   $('#m-txt').textContent=m||'Niente da comprare: il messaggio apparirà qui.';
   $('#m-wa').href='https://wa.me/'+t+'?text='+encodeURIComponent(m);
@@ -296,6 +354,12 @@ function renderLista(){
 }
 const ico=d=>`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 const ctr=(attr,id,c,label)=>`<div class="ctr"><button type="button" ${attr}="${esc(id)}" data-d="-1" aria-label="Meno ${esc(label)}">${ico('M5 12h14')}</button><span>${c}</span><button type="button" class="plus" ${attr}="${esc(id)}" data-d="1" aria-label="Più ${esc(label)}">${ico('M12 5v14M5 12h14')}</button></div>`;
+/* + and - buttons: bounce on a quick tap; inspired by Uiverse.io by elijahgummer - https://uiverse.io/elijahgummer/soft-firefox-40
+   MIT License, Copyright (c) elijahgummer (Elijah W Gummer) */
+let rimbalzo=null;
+const bounce=(b,from)=>{b.getAnimations().forEach(x=>{if(x.constructor===Animation)x.cancel()});const a=b.animate([{scale:'1'},{scale:'.86',offset:.3,easing:'cubic-bezier(0.23,1,0.32,1)'},{scale:'1.12',offset:.62,easing:'ease-in-out'},{scale:'1'}],{duration:dur('--durata-rimbalzo'),easing:'ease-out'});if(from)a.currentTime=from};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.ctr button');if(!b)return;const at=b.dataset.id!=null?'data-id':'data-s';rimbalzo={sel:`.ctr button[${at}="${CSS.escape(b.getAttribute(at))}"][data-d="${b.dataset.d}"]`,t0:performance.now()};bounce(b)});
+const rebounce=()=>{if(!rimbalzo)return;const t=performance.now()-rimbalzo.t0;if(t>dur('--durata-rimbalzo')){rimbalzo=null;return}const b=document.querySelector(rimbalzo.sel);if(b)bounce(b,t)};
 function renderPasti(){
   const n=Object.values(P.sel).reduce((a,b)=>a+(b>0?b:0),0);
   $('#p-sum').textContent=R.length?(n?`${n} ${n===1?'pasto scelto':'pasti scelti'}: gli ingredienti sono già nella lista.`:'Tocca + sui pasti che vuoi cucinare: gli ingredienti finiscono nella lista.'):'';
@@ -305,6 +369,7 @@ function renderPasti(){
    :list.map(r=>{const c=P.sel[r.id]||0,sl=salseOf(r),opt=hasChoice(r)||sl.length;
       let det='';if(c&&opt){const s=SAL.find(x=>x.id===P.salsaDi[r.id]);const parts=chosenTxt(r);parts.push(s?'con '+s.nome:(sl.length?'senza salsa':''));det=`<small class="ch">${esc(parts.filter(Boolean).join(' · '))}</small><button class="linkb" type="button" data-c="${esc(r.id)}">Cambia</button>`}
       return `<div class="meal${c?' on':''}"><div><b>${esc(r.nome)}</b><small>${ings(r).length} ingredienti${r.porzioni?' · '+esc(r.porzioni)+' porz.':''}${r.note?' · '+esc(r.note):''}</small>${det}</div>${ctr('data-id',r.id,c,r.nome)}</div>`}).join('');
+  queueMicrotask(rebounce);
   $('#p-salse').innerHTML=SAL.length?SAL.map(s=>{const c=P.salse[s.id]||0;return `<div class="meal${c?' on':''}"><div><b>${esc(s.nome)}</b><small>${esc(s.note||ings(s).length+' ingredienti')}</small></div>${ctr('data-s',s.id,c,s.nome)}</div>`}).join(''):'<div class="empty">Nessuna salsa salvata.</div>';
 }
 function renderRicette(){
@@ -315,7 +380,14 @@ function renderRicette(){
 function render(){renderLista();renderPasti();renderRicette()}
 const CFG_KEY='spesa-collegamento',CACHE_KEY='spesa-dati';
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-function route(){const ok=!!ls.get(CFG_KEY);$('#v-collega').hidden=ok;document.querySelector('nav').hidden=!ok;const v=['lista','pasti','ricette'].includes(location.hash.slice(1))?location.hash.slice(1):'lista';for(const k of ['lista','pasti','ricette']){$('#v-'+k).hidden=!ok||k!==v;$('#t-'+k).classList.toggle('on',k===v)}}
+let tabPronta=false;
+const tabInd=anim=>{const a=document.querySelector('nav a.on'),ind=$('#tab-ind');if(!a||!a.offsetWidth)return;ind.classList.toggle('go',!!anim);ind.style.width=a.offsetWidth+'px';ind.style.transform=`translateX(${a.offsetLeft}px)`};
+function route(){const ok=!!ls.get(CFG_KEY);$('#v-collega').hidden=ok;document.querySelector('nav').hidden=!ok;const v=['lista','pasti','ricette'].includes(location.hash.slice(1))?location.hash.slice(1):'lista';for(const k of ['lista','pasti','ricette']){$('#v-'+k).hidden=!ok||k!==v;$('#t-'+k).classList.toggle('on',k===v)}tabInd(tabPronta);tabPronta=true}
+const navRO=new ResizeObserver(()=>tabInd(false));navRO.observe(document.querySelector('nav'));
+/* field names that rise letter by letter */
+const letters=(sp,t)=>{sp.classList.add('lab');sp.style.setProperty('--passo',Math.min(35,260/Math.max(t.length,1))+'ms');sp.innerHTML=[...t].map((c,i)=>`<span class="chr" style="--i:${i}">${esc(c)}</span>`).join('')};
+document.querySelectorAll('label.field').forEach(l=>{const sp=l.querySelector(':scope>span'),inp=l.querySelector(':scope>input');if(!sp||!inp)return;l.classList.add('fld');inp.after(sp);letters(sp,sp.textContent.trim());if(!inp.placeholder)inp.placeholder=' '});
+['#i-extra','#i-cerca'].forEach(q=>{const inp=$(q),w=document.createElement('label'),sp=document.createElement('span'),t=inp.getAttribute('aria-label');w.className='fld';inp.before(w);w.append(inp,sp);letters(sp,t);sp.setAttribute('aria-hidden','true');if(inp.placeholder===t)inp.placeholder=' '});
 addEventListener('hashchange',route);route();render();
 
 /* choosing alternatives and sauce */
@@ -328,12 +400,13 @@ function openSheet(id,mode){
     h+=`<fieldset><legend>${esc(i.scelta||'Scegli')}</legend><div class="chips">`+i.opzioni.map((o,oi)=>chip('g'+gi,oi,cap(o.nome)+(o.qta!=null&&o.qta!==''?' · '+fq(o.qta,o.unita):''),sel==oi)).join('')+'</div></fieldset>'});
   if(sl.length)h+=`<fieldset><legend>Vuoi aggiungere la salsa?</legend><div class="chips">`+sl.map(s=>chip('salsa',s.id,s.nome,cur===s.id)).join('')+chip('salsa','','No, senza salsa',cur==='')+'</div></fieldset>';
   $('#s-title').textContent=r.nome;$('#s-body').innerHTML=h;$('#s-ok').textContent=mode==='add'?'Aggiungi alla lista':'Salva';
-  $('#sheet').hidden=false;$('#s-ok').focus();
+  $('#s-body').classList.remove('live');$('#sheet').classList.add('open');$('#sheet').removeAttribute('aria-hidden');$('#s-ok').focus();
 }
-const closeSheet=()=>{$('#sheet').hidden=true;sheetId=null};
+const closeSheet=()=>{$('#sheet').classList.remove('open');$('#sheet').setAttribute('aria-hidden','true');sheetId=null};
+$('#s-body').addEventListener('change',()=>$('#s-body').classList.add('live'));
 $('#s-no').addEventListener('click',closeSheet);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
 $('#s-ok').addEventListener('click',()=>{
   if(!sheetId)return;const id=sheetId,ch={};
   for(const inp of $('#s-body').querySelectorAll('input:checked')){if(inp.name==='salsa')P.salsaDi[id]=inp.value;else ch[inp.name.slice(1)]=Number(inp.value)}
@@ -343,7 +416,10 @@ $('#s-ok').addEventListener('click',()=>{
 });
 
 /* shopping list */
-$('#l-items').addEventListener('change',e=>{const k=e.target.dataset.k;if(k==null)return;const box=e.target.dataset.b==='1'?P.servono:P.presi;if(e.target.checked)box[k]=true;else delete box[k];savePiano();renderLista()});
+let listaT;
+$('#l-items').addEventListener('change',e=>{const k=e.target.dataset.k;if(k==null)return;const base=e.target.dataset.b==='1',box=base?P.servono:P.presi,row=e.target.closest('.item');if(e.target.checked)box[k]=true;else delete box[k];
+  if(row)row.classList.toggle(base?'off':'done',base?!e.target.checked:e.target.checked);
+  listaFerma=true;clearTimeout(listaT);listaT=setTimeout(()=>{listaFerma=false;renderLista()},dur('--durata-spunta')+200);savePiano();renderLista(true)});
 $('#l-items').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x||!db)return;for(const id of x.dataset.x.split(','))db.doc('extra/'+id).delete().catch(fail)});
 $('#f-extra').addEventListener('submit',e=>{e.preventDefault();const v=$('#i-extra').value.trim();if(!v)return;if(!db)return toast('Database non disponibile');const p=parse(v);db.collection('extra').add({...p,reparto:guess(p.nome),creato:Date.now()}).then(()=>toast('Aggiunto: '+cap(p.nome))).catch(fail);$('#i-extra').value=''});
 $('#i-tel').addEventListener('change',e=>{S.telefono=e.target.value.trim();save('stato/impostazioni',{...S});renderLista()});
