@@ -1,6 +1,6 @@
 // Pasti e spesa: lets the app open without a network connection.
 // Bump VERSIONE on every release so updates reach the phone right away.
-const VERSIONE = 'spesa-v3';
+const VERSIONE = 'spesa-v4';
 const FILE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

@@ -46,7 +46,7 @@
 --durata-messaggio:400ms;        /* message at the bottom sliding up */
 --durata-rimbalzo:480ms;         /* + and - buttons bouncing */
 --durata-scelta:300ms;           /* chosen option bouncing */
---durata-scintilla:500ms;        /* dot flying up from the chosen option */
+--durata-scintilla:500ms;        /* dots flying up and down from the chosen option */
 --durata-spunta:660ms;           /* line crossing out a ticked product */
 --durata-contatore:660ms;        /* number on the Lista tab sliding */
 --durata-campo:260ms;            /* each letter of a field name rising */
@@ -141,10 +141,14 @@ details code{overflow-wrap:anywhere}
 /* choosing alternatives: bounce and dot from Uiverse.io by 00Kubi - https://uiverse.io/00Kubi/smooth-termite-31
    MIT License, Copyright (c) 00Kubi (Kubi) */
 .chip input:checked+span.pop{animation:scelta var(--durata-scelta) ease}
-.chip input:checked+span.pop::before{content:"";position:absolute;left:50%;top:-9px;width:5px;height:5px;border-radius:50%;background:color-mix(in srgb,var(--colore-bottoni) 60%,var(--colore-testo));opacity:0;animation:scintilla var(--durata-scintilla) ease forwards}
+.chip input:checked+span.pop::before,.chip input:checked+span.pop::after{content:"";position:absolute;left:50%;width:5px;height:5px;border-radius:50%;background:color-mix(in srgb,var(--colore-bottoni) 60%,var(--colore-testo));opacity:0;animation:scintilla var(--durata-scintilla) ease forwards}
+.chip input:checked+span.pop::before{top:-9px;--dir:-10px}
+.chip input:checked+span.pop::after{bottom:-9px;--dir:10px}
+/* lift the picked chip so its dots fly over the neighbouring rows, not behind them */
+.chip span.pop{z-index:1}
 .chip span{position:relative}
 @keyframes scelta{0%{transform:scale(.95)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
-@keyframes scintilla{0%{opacity:0;transform:translateX(-50%) translateY(0)}50%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+@keyframes scintilla{0%{opacity:0;transform:translateX(-50%) translateY(0)}50%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(var(--dir))}}
 /* field names that rise letter by letter and stop on the border:
    floating label from Uiverse.io by alexruix - https://uiverse.io/alexruix/slippery-snail-18
    MIT License, Copyright (c) alexruix (Alex Ruiz)
