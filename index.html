@@ -408,7 +408,7 @@ function openSheet(id,mode){
 }
 const closeSheet=()=>{$('#sheet').classList.remove('open');$('#sheet').setAttribute('aria-hidden','true');sheetId=null};
 /* only the option just picked bounces, not every selected one */
-$('#s-body').addEventListener('change',e=>{const sp=e.target.nextElementSibling;if(!sp)return;sp.classList.remove('pop');void sp.offsetWidth;sp.classList.add('pop')});
+$('#s-body').addEventListener('change',e=>{const sp=e.target.nextElementSibling;if(!sp)return;$('#s-body').querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));void sp.offsetWidth;sp.classList.add('pop')});
 $('#s-no').addEventListener('click',closeSheet);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
