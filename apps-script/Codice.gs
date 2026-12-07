@@ -14,7 +14,7 @@
  * Nobody can read or change the data without the secret code created by impostaCodice.
  */
 
-const APP_URL = 'https://ilgranz.github.io/pasti-e-spesa/';
+const APP_URL = 'https://ilgranz.github.io/meals-and-groceries/';
 const COLONNE = ['id', 'nome', 'porzioni', 'note', 'salse', 'scelta', 'ingrediente', 'qta', 'unita', 'reparto', 'base'];
 const COLONNE_EXTRA = ['id', 'nome', 'qta', 'unita', 'reparto', 'creato'];
 // If the script is not bound to the Sheet, it opens it from here (id from the Sheet's URL).
