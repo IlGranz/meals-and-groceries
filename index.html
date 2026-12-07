@@ -69,7 +69,7 @@ nav a{position:relative;z-index:1}
 nav a.on{color:var(--colore-testo);opacity:1}
 .tab-ind{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--colore-sfondo);border-radius:12px 12px 0 0}
 .tab-ind.go{transition:transform var(--durata-scheda) var(--curva-sposta),width var(--durata-scheda) var(--curva-sposta)}
-.badge{display:inline-block;background:var(--colore-bottoni);color:var(--colore-testo-bottoni);border-radius:99px;padding:0 8px;font-size:13px;margin-left:6px;overflow:hidden;vertical-align:1px}
+.badge{display:inline-block;background:var(--colore-bottoni);color:var(--colore-testo-bottoni);border-radius:99px;padding:0 8px;font-size:13px;margin-left:6px;clip-path:inset(0 round 99px)}
 .badge span{display:inline-block}
 main{padding:20px max(5vw,16px) 60px}
 section[hidden],[hidden]{display:none!important}
@@ -140,8 +140,8 @@ details{margin-top:40px;color:var(--colore-testo-secondario);font-size:14px}
 details code{overflow-wrap:anywhere}
 /* choosing alternatives: bounce and dot from Uiverse.io by 00Kubi - https://uiverse.io/00Kubi/smooth-termite-31
    MIT License, Copyright (c) 00Kubi (Kubi) */
-.live .chip input:checked+span{animation:scelta var(--durata-scelta) ease}
-.live .chip input:checked+span::before{content:"";position:absolute;left:50%;top:-9px;width:5px;height:5px;border-radius:50%;background:color-mix(in srgb,var(--colore-bottoni) 60%,var(--colore-testo));opacity:0;animation:scintilla var(--durata-scintilla) ease forwards}
+.chip input:checked+span.pop{animation:scelta var(--durata-scelta) ease}
+.chip input:checked+span.pop::before{content:"";position:absolute;left:50%;top:-9px;width:5px;height:5px;border-radius:50%;background:color-mix(in srgb,var(--colore-bottoni) 60%,var(--colore-testo));opacity:0;animation:scintilla var(--durata-scintilla) ease forwards}
 .chip span{position:relative}
 @keyframes scelta{0%{transform:scale(.95)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
 @keyframes scintilla{0%{opacity:0;transform:translateX(-50%) translateY(0)}50%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px)}}
@@ -400,10 +400,11 @@ function openSheet(id,mode){
     h+=`<fieldset><legend>${esc(i.scelta||'Scegli')}</legend><div class="chips">`+i.opzioni.map((o,oi)=>chip('g'+gi,oi,cap(o.nome)+(o.qta!=null&&o.qta!==''?' · '+fq(o.qta,o.unita):''),sel==oi)).join('')+'</div></fieldset>'});
   if(sl.length)h+=`<fieldset><legend>Vuoi aggiungere la salsa?</legend><div class="chips">`+sl.map(s=>chip('salsa',s.id,s.nome,cur===s.id)).join('')+chip('salsa','','No, senza salsa',cur==='')+'</div></fieldset>';
   $('#s-title').textContent=r.nome;$('#s-body').innerHTML=h;$('#s-ok').textContent=mode==='add'?'Aggiungi alla lista':'Salva';
-  $('#s-body').classList.remove('live');$('#sheet').classList.add('open');$('#sheet').removeAttribute('aria-hidden');$('#s-ok').focus();
+  $('#sheet').classList.add('open');$('#sheet').removeAttribute('aria-hidden');$('#s-ok').focus();
 }
 const closeSheet=()=>{$('#sheet').classList.remove('open');$('#sheet').setAttribute('aria-hidden','true');sheetId=null};
-$('#s-body').addEventListener('change',()=>$('#s-body').classList.add('live'));
+/* only the option just picked bounces, not every selected one */
+$('#s-body').addEventListener('change',e=>{const sp=e.target.nextElementSibling;if(!sp)return;sp.classList.remove('pop');void sp.offsetWidth;sp.classList.add('pop')});
 $('#s-no').addEventListener('click',closeSheet);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
