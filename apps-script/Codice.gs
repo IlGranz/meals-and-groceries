@@ -9,11 +9,14 @@
  *     Execute as: "Me". Who has access: "Anyone". Then "Deploy" and authorize.
  *  4. Copy the web app URL (ending in /exec) into URL_APP_WEB below and save.
  *  5. Pick the "impostaCodice" function in the toolbar and press "Run".
- *     The execution log shows a link: open it on the phone and the app connects by itself.
+ *     The execution log shows a link: copy it, open the app on the phone and tap "Incolla e collega".
+ *     (The Claude skill takes the same link: python spesa.py collega.)
  *
  * Nobody can read or change the data without the secret code created by impostaCodice.
  */
 
+// Only the part after #collega= matters: the app and the Claude skill read it. The address in front
+// is the old PWA's, kept so links stay in the form both already accept.
 const APP_URL = 'https://ilgranz.github.io/meals-and-groceries/';
 const COLONNE = ['id', 'nome', 'porzioni', 'note', 'salse', 'scelta', 'ingrediente', 'qta', 'unita', 'reparto', 'base'];
 const COLONNE_EXTRA = ['id', 'nome', 'qta', 'unita', 'reparto', 'creato'];
@@ -39,7 +42,7 @@ function impostaCodice() {
     return;
   }
   const chiave = Utilities.base64EncodeWebSafe(JSON.stringify({ u: url, c: codice }));
-  Logger.log('Apri questo link sul telefono per collegare l\'app (non condividerlo con altri):');
+  Logger.log('Copia questo link e incollalo nell\'app con «Incolla e collega» (non condividerlo con altri):');
   Logger.log(APP_URL + '#collega=' + chiave);
 }
 

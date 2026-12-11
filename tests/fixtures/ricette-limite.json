@@ -1,0 +1,48 @@
+{
+ "ricette": [
+  {
+   "id": "prova-tante-opzioni",
+   "nome": "Prova con tante opzioni",
+   "porzioni": 1,
+   "note": "",
+   "salse": ["prova-s1", "prova-s2", "prova-s3", "prova-s4", "prova-s5"],
+   "ingredienti": [
+    { "scelta": "Pesce", "opzioni": [
+     { "nome": "nasello surgelato", "qta": 400, "unita": "g", "reparto": "Surgelati" },
+     { "nome": "merluzzo", "qta": 400, "unita": "g", "reparto": "Carne e pesce" },
+     { "nome": "platessa surgelata", "qta": 400, "unita": "g", "reparto": "Surgelati" },
+     { "nome": "branzino surgelato", "qta": 400, "unita": "g", "reparto": "Surgelati" },
+     { "nome": "orata", "qta": 400, "unita": "g", "reparto": "Carne e pesce" },
+     { "nome": "salmone affumicato", "qta": 150, "unita": "g", "reparto": "Carne e pesce" },
+     { "nome": "tonno al naturale", "qta": 2, "unita": "pz", "reparto": "Dispensa" },
+     { "nome": "gamberi sgusciati surgelati", "qta": 250, "unita": "g", "reparto": "Surgelati" }
+    ] },
+    { "scelta": "Contorno", "opzioni": [
+     { "nome": "patate", "qta": 200, "unita": "g", "reparto": "Frutta e verdura" },
+     { "nome": "zucchine", "qta": 200, "unita": "g", "reparto": "Frutta e verdura" },
+     { "nome": "insalata mista", "qta": 100, "unita": "g", "reparto": "Frutta e verdura" }
+    ] }
+   ]
+  },
+  {
+   "id": "prova-opzione-lunga",
+   "nome": "Prova con un'opzione lunghissima",
+   "porzioni": 1,
+   "note": "",
+   "salse": [],
+   "ingredienti": [
+    { "scelta": "Pesce", "opzioni": [
+     { "nome": "filetti di salmone selvaggio dell'Alaska surgelati", "qta": 400, "unita": "g", "reparto": "Surgelati" },
+     { "nome": "merluzzo", "qta": 400, "unita": "g", "reparto": "Carne e pesce" }
+    ] }
+   ]
+  }
+ ],
+ "salse": [
+  { "id": "prova-s1", "nome": "Salsa bang bang allo yogurt", "porzioni": 1, "note": "", "salse": [], "ingredienti": [] },
+  { "id": "prova-s2", "nome": "Salsa piccante affumicata", "porzioni": 1, "note": "", "salse": [], "ingredienti": [] },
+  { "id": "prova-s3", "nome": "Teriyaki 0 kcal pronta", "porzioni": 1, "note": "", "salse": [], "ingredienti": [] },
+  { "id": "prova-s4", "nome": "Salsa burger allo yogurt", "porzioni": 1, "note": "", "salse": [], "ingredienti": [] },
+  { "id": "prova-s5", "nome": "Caesar fit", "porzioni": 1, "note": "", "salse": [], "ingredienti": [] }
+ ]
+}

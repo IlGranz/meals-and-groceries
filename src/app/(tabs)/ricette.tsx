@@ -1,0 +1,58 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { QButton, QCard, QSkeleton, qEase, useQ } from 'quiete';
+import { Etichetta, Nota, Schermo } from '../../components/ui';
+import { ingredienti, isGruppo, type Ricetta } from '../../lib/spesa';
+import { useStato } from '../../lib/store';
+import { D, S } from '../../lib/theme';
+
+type Tipo = 'ricette' | 'salse';
+
+/** The ingredient names on one line, alternatives as "a / b", cut at about 90 characters. */
+function anteprima(r: Ricetta) {
+  const t = ingredienti(r).map((i) => (isGruppo(i) ? i.opzioni.map((o) => o.nome).join(' / ') : i.nome)).join(', ');
+  return t.length > 90 ? t.slice(0, 89).trimEnd() + '…' : t;
+}
+
+const apri = (tipo: Tipo, id?: string) => router.push({ pathname: '/ricetta', params: id ? { tipo, id } : { tipo } });
+
+function Elenco({ tipo, voci, vuoto }: { tipo: Tipo; voci: Ricetta[]; vuoto: string }) {
+  const { reduce } = useQ();
+  if (!voci.length) return <Nota>{vuoto}</Nota>;
+  return (
+    <View style={{ gap: S[4] }}>
+      {voci.map((r, i) => (
+        <Animated.View
+          key={r.id}
+          entering={reduce || i >= 8 ? undefined : FadeInDown.duration(D.slow).easing(qEase.soft).delay(i * D.stagger)}
+        >
+          <QCard title={r.nome} meta={anteprima(r) || 'Nessun ingrediente'} onPress={() => apri(tipo, r.id)} />
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
+
+export default function RicetteScreen() {
+  const { dati } = useStato();
+  return (
+    <Schermo tab>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[4] }}>
+        <QButton label="Nuova ricetta" onPress={() => apri('ricette')} />
+        <QButton variant="soft" label="Nuova salsa" onPress={() => apri('salse')} />
+      </View>
+      {dati ? (
+        <>
+          <Etichetta>Ricette</Etichetta>
+          <Elenco tipo="ricette" voci={dati.ricette} vuoto="Nessuna ricetta ancora. Aggiungi la prima." />
+          <Etichetta>Salse</Etichetta>
+          <Elenco tipo="salse" voci={dati.salse} vuoto="Nessuna salsa ancora." />
+          <Nota>Puoi anche chiedere a Claude di aggiungere una ricetta: scrive nel Foglio e l&apos;app si aggiorna da sola.</Nota>
+        </>
+      ) : (
+        <QSkeleton box label="Carico i dati" />
+      )}
+    </Schermo>
+  );
+}
