@@ -1,6 +1,6 @@
 // Web entry (used only to preview and test the app in a desktop browser; the real app is Android).
 // - Skia needs CanvasKit loaded before any module that uses it is evaluated.
-//   canvaskit.wasm is served from the site root (copy it with `npx setup-skia-web public`).
+//   canvaskit.wasm is served from the site root: npm install copies it into public/ (postinstall).
 // - src/lib/store.ts reads the expo-sqlite kv-store synchronously at import; on the web the
 //   SQLite worker must have finished loading first, so the kv-store database is opened once
 //   asynchronously here ('ExpoSQLiteStorage' is the name expo-sqlite's kv-store uses).
