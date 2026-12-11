@@ -26,7 +26,7 @@ The app works offline: it keeps a local copy of the data on the phone (expo-sqli
 - Expo SDK 58, React Native 0.88, TypeScript
 - `expo-router` for navigation (file-based, in `src/app`)
 - `expo-sqlite` for the local copy
-- [Quiete](https://github.com/IlGranz/quiete) design system (`quiete` v0.3.1, theme `recipes`), Manrope font, `lucide-react-native` icons, Reanimated and Skia
+- [Quiete](https://github.com/IlGranz/quiete) design system (`quiete` v0.4.0, theme `recipes`), Manrope font, `lucide-react-native` icons, Reanimated and Skia
 
 ## Development
 

@@ -36,7 +36,7 @@ Run lint and typecheck before declaring any task done.
 
 ## Quiete (design)
 
-The design system is `quiete` (github:IlGranz/quiete#v0.3.1), theme `recipes`.
+The design system is `quiete` (github:IlGranz/quiete#v0.4.0), theme `recipes`.
 
 - Every color, space, radius and duration comes from `src/lib/theme.ts` (`C`, `S`, `R`, `D`) or from `useQ()`. No hard-coded values in screens.
 - One filled accent element per screen.

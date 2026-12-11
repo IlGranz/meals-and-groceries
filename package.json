@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "postinstall": "setup-skia-web public"
   },
   "dependencies": {
     "@expo-google-fonts/manrope": "^0.4.3",

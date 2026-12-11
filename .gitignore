@@ -24,3 +24,5 @@ npm-debug.*
 # Playwright output
 /test-results/
 /playwright-report/
+# Copied from node_modules by the postinstall script (setup-skia-web)
+/public/canvaskit.wasm
