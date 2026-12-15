@@ -17,12 +17,13 @@ function anteprima(r: Ricetta) {
 
 const apri = (tipo: Tipo, id?: string) => router.push({ pathname: '/ricetta', params: id ? { tipo, id } : { tipo } });
 
-function Elenco({ tipo, voci, vuoto }: { tipo: Tipo; voci: Ricetta[]; vuoto: { titolo: string; testo?: string } }) {
+/** `mascotte`: false when another mascot is already on the screen (one at a time). */
+function Elenco({ tipo, voci, vuoto, mascotte = true }: { tipo: Tipo; voci: Ricetta[]; vuoto: { titolo: string; testo?: string }; mascotte?: boolean }) {
   const { reduce } = useQ();
   if (!voci.length) {
     return (
       <View>
-        {tipo === 'ricette'
+        {!mascotte ? null : tipo === 'ricette'
           ? <Illustrazione source={require('../../../assets/empty/meals-ricette.png')} width={132} />
           : <Illustrazione source={require('../../../assets/poses/basket-idle.png')} width={96} ratio={1} />}
         <QEmpty title={vuoto.titolo} text={vuoto.testo} />
@@ -56,7 +57,7 @@ export default function RicetteScreen() {
           <Etichetta>Ricette</Etichetta>
           <Elenco tipo="ricette" voci={dati.ricette} vuoto={{ titolo: 'Nessuna ricetta ancora', testo: 'Aggiungi la prima.' }} />
           <Etichetta>Salse</Etichetta>
-          <Elenco tipo="salse" voci={dati.salse} vuoto={{ titolo: 'Nessuna salsa ancora' }} />
+          <Elenco tipo="salse" mascotte={dati.ricette.length > 0} voci={dati.salse} vuoto={{ titolo: 'Nessuna salsa ancora' }} />
           <Nota>Puoi anche chiedere a Claude di aggiungere una ricetta: scrive nel Foglio e l&apos;app si aggiorna da sola.</Nota>
         </>
       ) : (
