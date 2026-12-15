@@ -292,7 +292,10 @@ export default function Lista() {
 
       {testo ? (
         <View ref={dock} collapsable={false} pointerEvents="box-none" style={{ position: 'absolute', left: S[4], right: S[4], bottom: qTabBarSpace(insets.bottom) - S[2], flexDirection: 'row', alignItems: 'center', gap: S[3] }}>
-          <QButton block label="Manda su WhatsApp" icon={(c) => <Send size={20} color={c} strokeWidth={1.75} />} onPress={apriWhatsApp} style={{ flex: 1 }} />
+          {/* Quiete 0.7 wraps the button in an unstyled touch area, so the flex goes on this wrapper. */}
+          <View style={{ flex: 1 }}>
+            <QButton block label="Manda su WhatsApp" icon={(c) => <Send size={20} color={c} strokeWidth={1.75} />} onPress={apriWhatsApp} />
+          </View>
           <QIconButton icon={(c, size) => <Copy size={size} color={c} strokeWidth={ICON.stroke} />} label="Copia il messaggio" onPress={copia} />
         </View>
       ) : null}
