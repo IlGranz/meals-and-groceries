@@ -6,7 +6,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import {
-  datiVuoti, indovinaReparto, leggiRiga, normalizza,
+  datiVuoti, indovinaReparto, leggiRiga, normalizza, riusa,
   type Dati, type Extra, type Impostazioni, type Piano, type Riga,
 } from './spesa';
 
@@ -70,10 +70,15 @@ const iscrivi = (f: () => void) => {
   return () => { ascoltatori.delete(f); };
 };
 export const leggiStato = () => stato;
-/** The app's state, read inside a component; re-renders when it changes. */
-export function useStato(): Stato {
-  return useSyncExternalStore(iscrivi, leggiStato);
+/** One part of the app's state, read inside a component. The component re-renders only when that
+ *  part changes: the selector must return a value that keeps its identity (no new objects). */
+export function useStato<T>(selettore: (s: Stato) => T): T {
+  return useSyncExternalStore(iscrivi, () => selettore(stato));
 }
+export const useDati = () => useStato((s) => s.dati);
+export const useSync = () => useStato((s) => s.sync);
+export const useCollegamento = () => useStato((s) => s.collegamento);
+export const useVibrazione = () => useStato((s) => s.vibrazione);
 
 // The data are written to disk at most every 300 ms: a burst of taps costs one write.
 let datiTimer: ReturnType<typeof setTimeout> | null = null;
@@ -170,8 +175,16 @@ async function sincronizza() {
       // The Sheet answers with all the data. Take them only when nothing local is still waiting,
       // or they would undo the changes still in the queue.
       if (!coda.length && stato.collegamento === cfg) {
-        aggiorna({ dati: normalizza(dati) });
-        salvaDati();
+        // Most answers (the minute-by-minute refresh) hold what the phone already has: keep the
+        // current objects then, so nothing re-renders and nothing is written to disk. When only
+        // a part changed, the unchanged parts keep their identity.
+        const nuovi = normalizza(dati);
+        const prima = stato.dati;
+        const uguale = prima ? riusa(prima, nuovi) : nuovi;
+        if (uguale !== prima) {
+          aggiorna({ dati: uguale });
+          salvaDati();
+        }
       }
     }
     tentativi = 0;

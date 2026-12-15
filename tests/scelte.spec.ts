@@ -56,6 +56,8 @@ async function apriScelte(page: Page, rac: Raccolta, r: Ricetta) {
     (globalThis as unknown as { __SEME_PROVA__: unknown }).__SEME_PROVA__ = s;
   }, seme);
   await page.goto('/pasti');
+  // The list draws only the cards near the screen: find the meal with the search field first.
+  await page.getByRole('textbox', { name: 'Cerca una ricetta' }).fill(r.nome);
   // The "+" of a meal at zero opens the sheet when the meal has choices or sauces.
   await page.getByRole('button', { name: `Aggiungi ${r.nome}`, exact: true }).click();
   await expect(page.getByTestId('opzioni').first()).toBeVisible({ timeout: 15_000 });

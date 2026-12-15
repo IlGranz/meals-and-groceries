@@ -7,14 +7,14 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QButton, QCard, qFont, qText } from 'quiete';
-import { collega, leggiLink, useStato, type Collegamento } from '../lib/store';
+import { collega, leggiLink, useSync, type Collegamento } from '../lib/store';
 import { mostraToast } from '../lib/toast';
 import { C, S } from '../lib/theme';
 import { Campo, Nota } from './ui';
 
 export function Collega() {
   const insets = useSafeAreaInsets();
-  const { sync } = useStato();
+  const sync = useSync();
   const [testo, setTesto] = useState('');
   const [errore, setErrore] = useState<string | null>(null);
   const url = Linking.useLinkingURL();

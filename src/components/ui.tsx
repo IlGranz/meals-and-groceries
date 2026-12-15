@@ -3,7 +3,7 @@
 // buttons, the badge, the skeleton) come from Quiete; the one exception is the sage stepper below.
 import { CloudAlert, CloudCheck, CloudOff, RefreshCw, type LucideIcon } from 'lucide-react-native';
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewProps, type ViewStyle } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, Text, View, type FlatListProps, type ScrollViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QClayInset, QField, QIconButton, QLabel, QPressable, qTabBarSpace, qText, qTopBarHeight, QUnfold } from 'quiete';
 import { C, clay, ICON, R, S, TOUCH } from '../lib/theme';
@@ -61,8 +61,18 @@ function TastoVerde({ icon, label, onPress }: { icon: 'plus' | 'minus'; label: s
  *  The content starts below the top bar's blocks and passes under them while scrolling (Quiete,
  *  TopBar); fields stay above the keyboard. `extraBottom`: room for something floating at the
  *  bottom, like the WhatsApp button. */
-export function Schermo({ children, tab, extraBottom = 0, ...rest }: { children: ReactNode; tab?: boolean; extraBottom?: number } & ScrollViewProps) {
+function useSchermoStile(tab: boolean | undefined, extraBottom: number) {
   const insets = useSafeAreaInsets();
+  return {
+    paddingTop: qTopBarHeight(insets.top) + S[2],
+    paddingHorizontal: S[4],
+    paddingBottom: (tab ? qTabBarSpace(insets.bottom) : insets.bottom + S[6]) + extraBottom,
+    gap: S[5],
+  };
+}
+
+export function Schermo({ children, tab, extraBottom = 0, ...rest }: { children: ReactNode; tab?: boolean; extraBottom?: number } & ScrollViewProps) {
+  const stile = useSchermoStile(tab, extraBottom);
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
@@ -70,15 +80,29 @@ export function Schermo({ children, tab, extraBottom = 0, ...rest }: { children:
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         {...rest}
-        contentContainerStyle={{
-          paddingTop: qTopBarHeight(insets.top) + S[2],
-          paddingHorizontal: S[4],
-          paddingBottom: (tab ? qTabBarSpace(insets.bottom) : insets.bottom + S[6]) + extraBottom,
-          gap: S[5],
-        }}
+        contentContainerStyle={stile}
       >
         {children}
       </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** The same screen as Schermo, for a long list: the rows are drawn only near the screen
+ *  (FlatList) instead of all at once. `header` and `footer` scroll with the rows; the gap between
+ *  rows is `spazio`. */
+export function SchermoElenco<T>({ tab, spazio = S[4], ...rest }: { tab?: boolean; spazio?: number } & FlatListProps<T>) {
+  const stile = useSchermoStile(tab, 0);
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FlatList
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        ItemSeparatorComponent={() => <View style={{ height: spazio }} />}
+        {...rest}
+        contentContainerStyle={{ ...stile, gap: 0 }}
+      />
     </KeyboardAvoidingView>
   );
 }

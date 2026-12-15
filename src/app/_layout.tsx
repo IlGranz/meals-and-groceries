@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QToast, QTopBar, QuieteProvider, qTabBarSpace, useQTransitions } from 'quiete';
 import { Collega } from '../components/Collega';
-import { avviaSincronizzazione, useStato } from '../lib/store';
+import { avviaSincronizzazione, useCollegamento, useVibrazione } from '../lib/store';
 import { APP_THEME, C, S } from '../lib/theme';
 import { chiudiToast, useToast } from '../lib/toast';
 
@@ -48,7 +48,8 @@ function ToastHost() {
 }
 
 export default function RootLayout() {
-  const { collegamento, vibrazione } = useStato();
+  const collegamento = useCollegamento();
+  const vibrazione = useVibrazione();
   const { stack } = useQTransitions();
 
   useEffect(() => {

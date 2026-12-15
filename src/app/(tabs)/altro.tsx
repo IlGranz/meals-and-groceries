@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { QButton, QCard, QDeleteButton, QSwitch, QUnfold, qText } from 'quiete';
 import { Campo, Etichetta, Nota, Schermo, StatoSync } from '../../components/ui';
-import { aggiornaDalFoglio, impostaVibrazione, salvaImpostazioni, scollega, useStato } from '../../lib/store';
+import { aggiornaDalFoglio, impostaVibrazione, salvaImpostazioni, scollega, useDati, useSync, useVibrazione } from '../../lib/store';
 import { C, S } from '../../lib/theme';
 
 export default function AltroScreen() {
-  const stato = useStato();
-  const imp = stato.dati?.impostazioni;
+  const dati = useDati();
+  const sync = useSync();
+  const vibrazione = useVibrazione();
+  const imp = dati?.impostazioni;
   const [telefono, setTelefono] = useState(imp?.telefono ?? '');
   const [saluto, setSaluto] = useState(imp?.saluto ?? '');
   const [modifico, setModifico] = useState<'telefono' | 'saluto' | null>(null);
@@ -60,7 +62,7 @@ export default function AltroScreen() {
             <Text style={[qText.body, { color: C.ink }]}>Vibrazione</Text>
             <Text style={[qText.caption, { color: C.inkMuted }]}>Una piccola vibrazione a ogni tocco</Text>
           </View>
-          <QSwitch label="Vibrazione" value={stato.vibrazione} onValueChange={impostaVibrazione} />
+          <QSwitch label="Vibrazione" value={vibrazione} onValueChange={impostaVibrazione} />
         </View>
       </QCard>
 
@@ -69,7 +71,7 @@ export default function AltroScreen() {
         <View style={{ gap: S[4] }}>
           {/* The line grows from 24 to 44px when something is wrong: its height eases (Unfold). */}
           <QUnfold show>
-            <StatoSync sync={stato.sync} onRiprova={aggiornaDalFoglio} />
+            <StatoSync sync={sync} onRiprova={aggiornaDalFoglio} />
           </QUnfold>
           <QButton variant="soft" small label="Aggiorna ora" onPress={aggiornaDalFoglio} />
           <Nota>Le ricette e la lista stanno nel tuo Foglio «App spesa». Se scolleghi il telefono, i dati restano nel Foglio.</Nota>

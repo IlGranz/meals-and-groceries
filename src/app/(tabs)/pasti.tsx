@@ -1,21 +1,22 @@
 // Pasti: pick the meals to cook; their ingredients go straight onto the list.
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { Text, View, type ListRenderItemInfo } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { QButton, QCard, QEmpty, QSkeleton, qEase, qText, useQ } from 'quiete';
 import { SceltaPasto } from '../../components/SceltaPasto';
-import { Apri, Campo, Contatore, Etichetta, Nota, Schermo } from '../../components/ui';
-import { cambiaPasto, cambiaSalsa, useStato } from '../../lib/store';
-import { haScelte, ingredienti, salseDi, sceltiTesto, type Dati, type Ricetta } from '../../lib/spesa';
+import { Apri, Campo, Contatore, Etichetta, Nota, Schermo, SchermoElenco } from '../../components/ui';
+import { cambiaPasto, cambiaSalsa, useDati } from '../../lib/store';
+import { haScelte, ingredienti, salseDi, sceltiTestoDa, type Ricetta } from '../../lib/spesa';
 import { C, D, S } from '../../lib/theme';
 
 type Aperta = { id: string; modo: 'aggiungi' | 'modifica' };
 
-/** The Breath on the first 8 cards, staggered; the rest enter together (Quiete, Motion). */
+/** The Breath on the first 8 cards, staggered; the rest appear as you scroll (Quiete, Motion). */
 function Entrata({ i, children }: { i: number; children: React.ReactNode }) {
   const { reduce } = useQ();
-  const entering = reduce ? undefined : FadeInDown.duration(D.slow).easing(qEase.soft).delay(i < 8 ? i * D.stagger : 8 * D.stagger);
+  // Cards past the 8th are drawn while scrolling: they enter without the animation.
+  const entering = reduce || i >= 8 ? undefined : FadeInDown.duration(D.slow).easing(qEase.soft).delay(i * D.stagger);
   return <Animated.View entering={entering}>{children}</Animated.View>;
 }
 
@@ -24,15 +25,19 @@ const metaRicetta = (r: Ricetta) => {
   return [`${n} ${n === 1 ? 'ingrediente' : 'ingredienti'}`, r.porzioni ? `${r.porzioni} porz.` : '', r.note || ''].filter(Boolean).join(' · ');
 };
 
-function CartaPasto({ r, dati, onApri }: { r: Ricetta; dati: Dati; onApri: (a: Aperta) => void }) {
-  const p = dati.piano;
-  const n = p.sel[r.id] || 0;
-  const sl = salseDi(r, dati.salse);
+type Scelte = Record<string, number> | undefined;
+
+/** One meal's card. It gets only what it shows (its count, its picks, the sauces), not the whole
+ *  data, so it draws again only when one of those changes. */
+const CartaPasto = memo(function CartaPasto({ r, n, scelteDi, salsaId, salse, onApri }: {
+  r: Ricetta; n: number; scelteDi: Scelte; salsaId: string | undefined; salse: Ricetta[]; onApri: (a: Aperta) => void;
+}) {
+  const sl = salseDi(r, salse);
   const conScelte = haScelte(r) || sl.length > 0;
   let scelte = '';
   if (n > 0 && conScelte) {
-    const s = dati.salse.find((x) => x.id === p.salsaDi[r.id]);
-    const parti = sceltiTesto(r, p);
+    const s = salse.find((x) => x.id === salsaId);
+    const parti = sceltiTestoDa(r, scelteDi);
     if (s) parti.push('con ' + s.nome);
     else if (sl.length) parti.push('senza salsa');
     scelte = parti.join(' · ');
@@ -58,9 +63,9 @@ function CartaPasto({ r, dati, onApri }: { r: Ricetta; dati: Dati; onApri: (a: A
       </View>
     </QCard>
   );
-}
+});
 
-function CartaSalsa({ s, n }: { s: Ricetta; n: number }) {
+const CartaSalsa = memo(function CartaSalsa({ s, n }: { s: Ricetta; n: number }) {
   const meta = s.note || `${ingredienti(s).length} ingredienti`;
   return (
     <QCard tint={n > 0 ? 'accent' : undefined}>
@@ -73,10 +78,10 @@ function CartaSalsa({ s, n }: { s: Ricetta; n: number }) {
       </View>
     </QCard>
   );
-}
+});
 
 export default function Pasti() {
-  const { dati } = useStato();
+  const dati = useDati();
   const [cerca, setCerca] = useState('');
   const [aperta, setAperta] = useState<Aperta | null>(null);
 
@@ -84,6 +89,14 @@ export default function Pasti() {
     const q = cerca.trim().toLowerCase();
     return (dati?.ricette ?? []).filter((r) => String(r.nome || '').toLowerCase().includes(q));
   }, [dati?.ricette, cerca]);
+
+  const piano = dati?.piano;
+  const salse = dati?.salse;
+  const renderRicetta = useCallback(({ item: r, index }: ListRenderItemInfo<Ricetta>) => (
+    <Entrata i={index}>
+      <CartaPasto r={r} n={piano?.sel[r.id] || 0} scelteDi={piano?.scelte[r.id]} salsaId={piano?.salsaDi[r.id]} salse={salse ?? []} onApri={setAperta} />
+    </Entrata>
+  ), [piano, salse]);
 
   if (!dati) {
     return (
@@ -99,55 +112,59 @@ export default function Pasti() {
     : 'Tocca + sui pasti che vuoi cucinare: gli ingredienti finiscono nella lista.';
   const ricettaAperta = aperta ? dati.ricette.find((r) => r.id === aperta.id) ?? null : null;
 
+  // What comes before the first card and after the last one scrolls with the cards. These are
+  // elements, not components: a component made here would be mounted again at every render and
+  // the search field would lose the keyboard.
+  const testa = dati.ricette.length ? (
+    <View style={{ gap: S[5], marginBottom: S[5] }}>
+      <Campo label="Cerca una ricetta" value={cerca} onChangeText={setCerca} returnKeyType="search" autoCorrect={false} />
+      <Nota>{riassunto}</Nota>
+      <Apri show={trovate.length === 0}>
+        <Nota>Nessuna ricetta con questo nome.</Nota>
+      </Apri>
+    </View>
+  ) : (
+    <View style={{ marginBottom: S[5] }}>
+      <QEmpty
+        title="Nessuna ricetta ancora"
+        text="Aggiungi la prima nella scheda Ricette."
+        action={{ label: 'Vai alle ricette', onPress: () => router.navigate('/ricette') }}
+      />
+    </View>
+  );
+  const coda = dati.salse.length ? (
+    <View style={{ gap: S[5], marginTop: S[5] }}>
+      <Etichetta>Salse</Etichetta>
+      <Nota>Di solito te le propone l&apos;app quando aggiungi una ricetta. Qui puoi aggiungerne in più.</Nota>
+      <View style={{ gap: S[4] }}>
+        {dati.salse.map((s, i) => (
+          <Entrata key={s.id} i={i}>
+            <CartaSalsa s={s} n={dati.piano.salse[s.id] || 0} />
+          </Entrata>
+        ))}
+      </View>
+    </View>
+  ) : undefined;
+
   return (
     <>
-      <Schermo tab>
-        {dati.ricette.length ? (
-          <>
-            <Campo label="Cerca una ricetta" value={cerca} onChangeText={setCerca} returnKeyType="search" autoCorrect={false} />
-            <Nota>{riassunto}</Nota>
-            {trovate.length ? (
-              <View style={{ gap: S[4] }}>
-                {trovate.map((r, i) => (
-                  <Entrata key={r.id} i={i}>
-                    <CartaPasto r={r} dati={dati} onApri={setAperta} />
-                  </Entrata>
-                ))}
-              </View>
-            ) : null}
-            <Apri show={trovate.length === 0}>
-              <Nota>Nessuna ricetta con questo nome.</Nota>
-            </Apri>
-          </>
-        ) : (
-          <QEmpty
-            title="Nessuna ricetta ancora"
-            text="Aggiungi la prima nella scheda Ricette."
-            action={{ label: 'Vai alle ricette', onPress: () => router.navigate('/ricette') }}
-          />
-        )}
-
-        {dati.salse.length ? (
-          <>
-            <Etichetta>Salse</Etichetta>
-            <Nota>Di solito te le propone l&apos;app quando aggiungi una ricetta. Qui puoi aggiungerne in più.</Nota>
-            <View style={{ gap: S[4] }}>
-              {dati.salse.map((s, i) => (
-                <Entrata key={s.id} i={i}>
-                  <CartaSalsa s={s} n={dati.piano.salse[s.id] || 0} />
-                </Entrata>
-              ))}
-            </View>
-          </>
-        ) : null}
-      </Schermo>
+      <SchermoElenco
+        tab
+        data={trovate}
+        keyExtractor={(r: Ricetta) => r.id}
+        renderItem={renderRicetta}
+        ListHeaderComponent={testa}
+        ListFooterComponent={coda}
+        initialNumToRender={10}
+        windowSize={7}
+      />
       <SceltaPasto ricetta={ricettaAperta} modo={aperta?.modo ?? 'aggiungi'} onChiudi={() => setAperta(null)} />
     </>
   );
 }
 
 /** How many of a meal: the sage stepper, collapsed at zero so only + shows until the meal is added. */
-function Porzioni({ n, nome, onCambia }: { n: number; nome: string; onCambia: (delta: number) => void }) {
+const Porzioni = memo(function Porzioni({ n, nome, onCambia }: { n: number; nome: string; onCambia: (delta: number) => void }) {
   return (
     <Contatore
       value={n}
@@ -157,4 +174,4 @@ function Porzioni({ n, nome, onCambia }: { n: number; nome: string; onCambia: (d
       valueLabel={`${n} in lista`}
     />
   );
-}
+});
