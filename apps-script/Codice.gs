@@ -68,7 +68,8 @@ function doPost(e) {
   const codice = PropertiesService.getScriptProperties().getProperty('CODICE');
   if (!codice || body.codice !== codice) return risposta({ ok: false, errore: 'codice' });
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  // A busy script is a temporary failure: the app keeps the change and sends it again.
+  try { lock.waitLock(15000); } catch (err) { return risposta({ ok: false, errore: 'occupato' }); }
   try {
     if (body.azione) esegui(body);
     return risposta({ ok: true, dati: leggiTutto() });
@@ -187,8 +188,12 @@ function scheda(tipo) {
 function eliminaRighe(nomeScheda, id) {
   const sh = foglio(nomeScheda);
   const v = sh.getDataRange().getValues();
-  for (let r = v.length - 1; r >= 1; r--) {
-    if (String(v[r][0]).trim() === String(id)) sh.deleteRow(r + 1);
+  // Delete from the bottom, a block of adjacent rows at a time: one call per row is slow.
+  let fine = -1;
+  for (let r = v.length - 1; r >= 0; r--) {
+    const mia = r >= 1 && String(v[r][0]).trim() === String(id);
+    if (mia && fine < 0) fine = r;
+    if (fine >= 0 && !mia) { sh.deleteRows(r + 2, fine - r); fine = -1; }
   }
 }
 
@@ -220,6 +225,8 @@ function salvaRicetta(tipo, id, dati) {
 
 function aggiungiExtra(it) {
   if (!it || !it.id) throw new Error('prodotto non valido');
+  // The app may send the same change twice (a request that timed out but went through).
+  if (leggiExtra().some(e => e.id === String(it.id))) return;
   foglio(SCHEDE.extra).appendRow([it.id, it.nome || '', it.qta === null || it.qta === undefined ? '' : it.qta, it.unita || '', it.reparto || '', it.creato || Date.now()]);
 }
 

@@ -3,11 +3,11 @@
 // opens a pastiespesa://…collega=… link. From then on everything is saved on the phone too.
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QButton, qFont, qText } from 'quiete';
-import { collega, leggiLink, useStato } from '../lib/store';
+import { QButton, QCard, qFont, qText } from 'quiete';
+import { collega, leggiLink, useStato, type Collegamento } from '../lib/store';
 import { mostraToast } from '../lib/toast';
 import { C, S } from '../lib/theme';
 import { Campo, Nota } from './ui';
@@ -29,13 +29,10 @@ export function Collega() {
     mostraToast('App collegata al tuo Foglio');
   };
 
-  // Opened from a pastiespesa://…collega=… link: connect straight away.
-  useEffect(() => {
-    const cfg = url ? leggiLink(url) : null;
-    if (!cfg) return;
-    collega(cfg);
-    mostraToast('App collegata al tuo Foglio');
-  }, [url]);
+  // Opened from a pastiespesa://…collega=… link: any app or web page can send such a link, so
+  // ask before connecting.
+  const [annullato, setAnnullato] = useState<string | null>(null);
+  const daLink: Collegamento | null = url && url !== annullato ? leggiLink(url) : null;
 
   const incolla = async () => {
     const t = await Clipboard.getStringAsync().catch(() => '');
@@ -56,6 +53,16 @@ export function Collega() {
       <Nota>Le ricette e la lista stanno nel tuo Foglio Google «App spesa». Collega questo telefono una volta sola: poi l&apos;app funziona anche senza rete.</Nota>
       {sync.errore ? <Text style={[qText.callout, { color: C.danger }]}>{sync.errore}</Text> : null}
       <View style={{ flex: 1 }} />
+      {daLink ? (
+        <QCard>
+          <View style={{ gap: S[3] }}>
+            <Text style={[qText.headline, { color: C.ink }]}>Collegare questo Foglio?</Text>
+            <Nota>Hai aperto un link di collegamento. Collega solo se l&apos;hai copiato tu dal tuo Foglio.</Nota>
+            <QButton block label="Collega" onPress={() => { collega(daLink); mostraToast('App collegata al tuo Foglio'); }} />
+            <QButton block variant="ghost" label="Annulla" onPress={() => setAnnullato(url)} />
+          </View>
+        </QCard>
+      ) : null}
       <Campo
         label="Link di collegamento"
         value={testo}
