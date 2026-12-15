@@ -83,7 +83,7 @@ Each run force-stops the app first, so every start is cold.
 
 ## Design
 
-The look comes from [Quiete](https://github.com/IlGranz/quiete) with the `recipes` theme. Tokens are re-exported in `src/lib/theme.ts`. Components Quiete does not ship yet are built in this repo from Quiete tokens, in `src/components/ui.tsx`, and are candidates to move into Quiete: `Schermo`, `Etichetta`, `Nota`, `RigaSpunta`, `TastoIcona`, `Contatore`, `IconaConNumero`, `Scheletro`, `StatoSync`.
+The look comes from [Quiete](https://github.com/IlGranz/quiete) with the `recipes` theme. Tokens are re-exported in `src/lib/theme.ts`. Components Quiete does not ship yet are built in this repo from Quiete tokens, in `src/components/ui.tsx`, and are candidates to move into Quiete: `Schermo`, `Etichetta`, `Nota`, `RigaSpunta`, `TastoIcona`, `IconaConNumero`, `Scheletro`, `StatoSync`.
 
 ## History
 

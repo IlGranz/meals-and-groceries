@@ -1,12 +1,12 @@
 // The few layout pieces of this app that are not controls: the screen, a group label with this
 // app's spacing, a muted sentence and the sync status line. Controls (chips, check rows, icon
-// buttons, the badge, the skeleton) come from Quiete; the one exception is the sage stepper below.
+// buttons, the badge, the skeleton) come from Quiete.
 import { CloudAlert, CloudCheck, CloudOff, RefreshCw, type LucideIcon } from 'lucide-react-native';
 import { type ReactNode } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, ScrollView, Text, View, type FlatListProps, type ScrollViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QClayInset, QField, QIconButton, QLabel, QPressable, qTabBarSpace, qText, qTopBarHeight, QUnfold } from 'quiete';
-import { C, clay, ICON, R, S, TOUCH } from '../lib/theme';
+import { QField, QLabel, QPressable, qTabBarSpace, qText, qTopBarHeight, QUnfold } from 'quiete';
+import { C, ICON, S, TOUCH } from '../lib/theme';
 import type { Sync } from '../lib/store';
 
 /* ---------- the text field ---------- */
@@ -15,44 +15,6 @@ import type { Sync } from '../lib/store';
  *  line inside the flat Quiete border. A fix to move into Quiete's QField. */
 export function Campo(props: React.ComponentProps<typeof QField>) {
   return <QField underlineColorAndroid="transparent" {...props} />;
-}
-
-/* ---------- the sage stepper ---------- */
-
-/** Quiete's stepper in the theme's green: − and + on accent discs with on-accent icons, the count
- *  in accent-ink. Collapsed at zero: only + shows until the item is added. QStepper fixes its
- *  colors (surface buttons, muted −); a variant to move into Quiete. */
-export function Contatore({ value, onChange, minusLabel, plusLabel, valueLabel }: {
-  value: number;
-  onChange: (value: number) => void;
-  minusLabel: string;
-  plusLabel: string;
-  valueLabel: string;
-}) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1] }}>
-      {value > 0 ? (
-        <>
-          <TastoVerde icon="minus" label={minusLabel} onPress={() => onChange(value - 1)} />
-          <Text accessibilityLabel={valueLabel} style={[qText.numberMd, { color: C.accentInk, minWidth: 32, textAlign: 'center', fontVariant: ['tabular-nums'] }]}>
-            {value}
-          </Text>
-        </>
-      ) : null}
-      <TastoVerde icon="plus" label={plusLabel} onPress={() => onChange(value + 1)} />
-    </View>
-  );
-}
-
-/** Quiete's flat icon button (it draws + and −) on an accent clay disc: the same green as the
- *  primary buttons, so it stands out on a card. */
-function TastoVerde({ icon, label, onPress }: { icon: 'plus' | 'minus'; label: string; onPress: () => void }) {
-  return (
-    <View style={[{ width: TOUCH, height: TOUCH, borderRadius: R.full, backgroundColor: C.accent }, clay.accent.outer]}>
-      <QClayInset shadow={clay.accent.inset} radius={R.full} />
-      <QIconButton flat icon={icon} label={label} color={C.onAccent} onPress={onPress} />
-    </View>
-  );
 }
 
 /* ---------- the screen ---------- */
