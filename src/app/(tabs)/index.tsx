@@ -6,7 +6,7 @@ import { Copy, Send } from 'lucide-react-native';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QButton, QCard, QCheckRow, QDeleteButton, QEmpty, QIconButton, QSheet, QSkeleton, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
+import { QButton, QCard, QChip, QCheckRow, QDialog, QEmpty, QIconButton, QNumber, QSheet, QSkeleton, qFont, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
 import { UltimaSpunta } from '../../components/UltimaSpunta';
 import { Apri, Campo, Etichetta, Illustrazione, Nota, Schermo, StatoSync } from '../../components/ui';
 import { daPrendere, formatQta, listaDi, maiuscola, messaggio, numeroWhatsApp, REPARTI, type Voce } from '../../lib/spesa';
@@ -33,6 +33,20 @@ const RigaVoce = memo(function RigaVoce({ v, on, last, onCheck, registra }: {
   v: Voce; on: boolean; last: boolean; onCheck: (v: Voce, on: boolean) => void; registra: Registra;
 }) {
   const ref = useCallback((node: ComponentRef<typeof View> | null) => registra(v.k, node), [registra, v.k]);
+  if (v.base) {
+    // A house basic is not bought by ticking: "Aggiungi" puts it on the list (and in the message), and it
+    // reads "Aggiunto" once it is there. A chip, not a checkbox, so it cannot be mistaken for a purchase.
+    return (
+      <View collapsable={false} ref={ref} style={{ flexDirection: 'row', alignItems: 'center', gap: S[3], minHeight: 56, paddingVertical: S[2], borderBottomWidth: last ? 0 : 1, borderBottomColor: C.line }}>
+        <View style={{ flex: 1 }}>
+          <Text style={[qText.body, qFont('600'), { color: C.ink }]}>{maiuscola(v.nome)}</Text>
+          {v.src.length ? <Text numberOfLines={1} style={[qText.caption, { color: C.inkMuted }]}>{v.src.join(', ')}</Text> : null}
+        </View>
+        {formatQta(v.q, v.u) ? <Text style={[qText.callout, qFont('700'), { color: C.inkMuted, fontVariant: ['tabular-nums'] }]}>{formatQta(v.q, v.u)}</Text> : null}
+        <QChip label={on ? 'Aggiunto' : 'Aggiungi'} on={on} onPress={() => onCheck(v, on)} />
+      </View>
+    );
+  }
   return (
     <View collapsable={false} ref={ref}>
       <QCheckRow
@@ -40,10 +54,10 @@ const RigaVoce = memo(function RigaVoce({ v, on, last, onCheck, registra }: {
         meta={v.src.join(', ') || undefined}
         value={formatQta(v.q, v.u) || undefined}
         on={on}
-        // Bought products are struck through; house basics are ticked when missing, so they are
-        // muted while not ticked and never struck.
-        strike={!v.base}
-        muted={v.base ? !on : on}
+        // Bought products are struck through (the quantity only fades, so it stays readable).
+        strike
+        strikeValue={false}
+        muted={on}
         last={last}
         onPress={() => onCheck(v, on)}
         trailing={v.extra.length ? <QIconButton flat icon="close" label={`Togli ${v.nome}`} color={C.inkMuted} onPress={() => togli(v)} /> : undefined}
@@ -61,12 +75,43 @@ function segnaPronta() {
   requestAnimationFrame(() => console.log('SPESA_PRONTA'));
 }
 
+/** "N da prendere · da M pasti". The count rolls vertically (up when it grows, down when it shrinks:
+ *  10 → 9, 2 → 1, an undo the other way). On the last product it rolls to 0 first and the line turns
+ *  into "Hai preso tutto" a moment later; an undo in that moment rolls it back instead. */
+function Contatore({ todo, pasti }: { todo: number; pasti: number }) {
+  const [atteso, setAtteso] = useState(todo === 0);
+  useEffect(() => {
+    if (todo > 0) return;
+    const t = setTimeout(() => setAtteso(true), 450);
+    return () => { clearTimeout(t); setAtteso(false); };
+  }, [todo]);
+  const fatto = todo === 0 && atteso;
+  const resto = pasti ? ` · da ${pasti} ${pasti === 1 ? 'pasto' : 'pasti'}` : '';
+  return (
+    <View
+      accessible
+      accessibilityLabel={(fatto ? 'Hai preso tutto' : `${todo} da prendere`) + resto}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' }}
+    >
+      {fatto ? (
+        <Text style={[qText.headline, { color: C.ink }]}>Hai preso tutto<Text style={{ color: C.inkMuted }}>{resto}</Text></Text>
+      ) : (
+        <>
+          <QNumber value={todo} style={qText.headline} color={C.ink} />
+          <Text style={[qText.headline, { color: C.ink }]}> da prendere<Text style={{ color: C.inkMuted }}>{resto}</Text></Text>
+        </>
+      )}
+    </View>
+  );
+}
+
 export default function Lista() {
   const dati = useDati();
   const sync = useSync();
   const insets = useSafeAreaInsets();
   const [nuovo, setNuovo] = useState('');
   const [anteprima, setAnteprima] = useState(false);
+  const [svuota, setSvuota] = useState(false);
   const { reduce } = useQ();
   const [completion, setCompletion] = useState<Completion | null>(null);
   const root = useRef<ComponentRef<typeof View>>(null);
@@ -198,10 +243,7 @@ export default function Lista() {
         </View>
 
         <Apri show={voci.length > 0}>
-          <Text style={[qText.headline, { color: C.ink }]}>
-            {todo ? `${todo} da prendere` : 'Hai preso tutto'}
-            <Text style={{ color: C.inkMuted }}>{pasti ? ` · da ${pasti} ${pasti === 1 ? 'pasto' : 'pasti'}` : ''}</Text>
-          </Text>
+          <Contatore todo={todo} pasti={pasti} />
         </Apri>
         <Apri show={voci.length === 0}>
           <Illustrazione source={require('../../../assets/empty/meals-spesa.png')} width={148} />
@@ -230,7 +272,7 @@ export default function Lista() {
         <Apri show={basi.length > 0}>
           <View style={{ gap: S[3] }}>
             <Etichetta>Basi di casa</Etichetta>
-            <Nota>Di solito ci sono già: spunta solo quelle che mancano e finiscono nel messaggio.</Nota>
+            <Nota>Di solito ci sono già: tocca Aggiungi solo per quelle che mancano e finiscono nel messaggio.</Nota>
             <QCard style={{ paddingVertical: S[1] }}>{basi.map((v, i) => riga(v, i, basi.length))}</QCard>
           </View>
         </Apri>
@@ -240,13 +282,9 @@ export default function Lista() {
             <Apri show={!!testo} gap={S[4]}>
               <QButton variant="ghost" label="Vedi il messaggio" onPress={() => setAnteprima(true)} />
             </Apri>
+            {/* Secondary on purpose: the red is for the confirmation, not for the resting screen. */}
             <View style={{ marginTop: S[4] }}>
-              <QDeleteButton
-                label="Svuota la lista"
-                confirmLabel="Conferma"
-                cancelLabel="Annulla"
-                onConfirm={() => { svuotaLista(); mostraToast('Lista svuotata: le ricette restano'); }}
-              />
+              <QButton variant="ghost" label="Svuota la lista" haptic="light" onPress={() => setSvuota(true)} />
             </View>
           </View>
         </Apri>
@@ -260,6 +298,16 @@ export default function Lista() {
       ) : null}
 
       {completion ? <UltimaSpunta key={completion.id} event={completion} onDone={finishCompletion} /> : null}
+      <QDialog
+        visible={svuota}
+        onClose={() => setSvuota(false)}
+        destructive
+        title="Svuotare la lista?"
+        message="Togli tutti i prodotti dalla lista. Le ricette e i pasti scelti restano."
+        confirmLabel="Svuota"
+        cancelLabel="Annulla"
+        onConfirm={() => { svuotaLista(); mostraToast('Lista svuotata: le ricette restano'); }}
+      />
       <QSheet visible={anteprima} onClose={() => setAnteprima(false)} label="Messaggio per WhatsApp" pages={[<Anteprima key="m" testo={testo} onCopia={copia} />]} />
     </View>
   );
