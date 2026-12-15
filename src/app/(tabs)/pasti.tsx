@@ -127,7 +127,10 @@ export default function Pasti() {
         </View>
       )}
       <Apri show={trovate.length === 0}>
-        <Nota>Nessuna ricetta con questo nome.</Nota>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[3] }}>
+          <Illustrazione source={require('../../../assets/poses/basket-attention.png')} width={72} ratio={1} />
+          <Nota style={{ flex: 1 }}>Nessuna ricetta con questo nome.</Nota>
+        </View>
       </Apri>
     </View>
   ) : (

@@ -91,8 +91,9 @@ export function Nota({ children, style }: { children: ReactNode; style?: ViewSty
 }
 
 /** The mascot of an empty state: decorative, so the title says what the state is. It keeps its
- *  own 4:3 shape (no crop, no tint) and `width` is the size in dp. */
-export function Illustrazione({ source, width, style }: { source: ImageSourcePropType; width: number; style?: ImageStyle }) {
+ *  own shape (4:3 illustrations, `ratio` 1 for the square poses; no crop, no tint) and `width` is
+ *  the size in dp. Width and height are fixed so it can never grow with its container. */
+export function Illustrazione({ source, width, ratio = 4 / 3, style }: { source: ImageSourcePropType; width: number; ratio?: number; style?: ImageStyle }) {
   return (
     <Image
       source={source}
@@ -100,7 +101,7 @@ export function Illustrazione({ source, width, style }: { source: ImageSourcePro
       importantForAccessibility="no"
       accessibilityElementsHidden
       resizeMode="contain"
-      style={[{ width, aspectRatio: 4 / 3, alignSelf: 'center' }, style]}
+      style={[{ width, height: width / ratio, maxWidth: '100%', alignSelf: 'center' }, style]}
     />
   );
 }

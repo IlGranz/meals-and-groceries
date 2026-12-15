@@ -22,7 +22,9 @@ function Elenco({ tipo, voci, vuoto }: { tipo: Tipo; voci: Ricetta[]; vuoto: { t
   if (!voci.length) {
     return (
       <View>
-        {tipo === 'ricette' && <Illustrazione source={require('../../../assets/empty/meals-ricette.png')} width={132} />}
+        {tipo === 'ricette'
+          ? <Illustrazione source={require('../../../assets/empty/meals-ricette.png')} width={132} />
+          : <Illustrazione source={require('../../../assets/poses/basket-idle.png')} width={96} ratio={1} />}
         <QEmpty title={vuoto.titolo} text={vuoto.testo} />
       </View>
     );
