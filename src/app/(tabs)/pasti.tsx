@@ -118,7 +118,7 @@ export default function Pasti() {
   const testa = dati.ricette.length ? (
     <View style={{ gap: S[5], marginBottom: S[5] }}>
       <Campo label="Cerca una ricetta" value={cerca} onChangeText={setCerca} returnKeyType="search" autoCorrect={false} />
-      {scelti ? (
+      {scelti || trovate.length === 0 ? (
         <Nota>{riassunto}</Nota>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[3] }}>
