@@ -19,7 +19,7 @@ export function Campo(props: React.ComponentProps<typeof QField>) {
 
 /* ---------- the sage stepper ---------- */
 
-/** Quiete's stepper in the theme's green: − and + on accent-soft with accent-ink icons, the count
+/** Quiete's stepper in the theme's green: − and + on accent discs with on-accent icons, the count
  *  in accent-ink. Collapsed at zero: only + shows until the item is added. QStepper fixes its
  *  colors (surface buttons, muted −); a variant to move into Quiete. */
 export function Contatore({ value, onChange, minusLabel, plusLabel, valueLabel }: {
@@ -44,12 +44,13 @@ export function Contatore({ value, onChange, minusLabel, plusLabel, valueLabel }
   );
 }
 
-/** Quiete's flat icon button (it draws + and −) on an accent-soft clay disc. */
+/** Quiete's flat icon button (it draws + and −) on an accent clay disc: the same green as the
+ *  primary buttons, so it stands out on a card. */
 function TastoVerde({ icon, label, onPress }: { icon: 'plus' | 'minus'; label: string; onPress: () => void }) {
   return (
-    <View style={[{ width: TOUCH, height: TOUCH, borderRadius: R.full, backgroundColor: C.accentSoft }, clay.sm.outer]}>
-      <QClayInset shadow={clay.sm.inset} radius={R.full} />
-      <QIconButton flat icon={icon} label={label} color={C.accentInk} onPress={onPress} />
+    <View style={[{ width: TOUCH, height: TOUCH, borderRadius: R.full, backgroundColor: C.accent }, clay.accent.outer]}>
+      <QClayInset shadow={clay.accent.inset} radius={R.full} />
+      <QIconButton flat icon={icon} label={label} color={C.onAccent} onPress={onPress} />
     </View>
   );
 }

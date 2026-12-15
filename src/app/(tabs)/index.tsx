@@ -171,8 +171,10 @@ export default function Lista() {
           <QEmpty
             title="La lista è vuota"
             text="Scegli i pasti della settimana oppure aggiungi un prodotto qui sopra."
-            action={{ label: 'Scegli i pasti', onPress: () => router.navigate('/pasti') }}
           />
+          <View style={{ alignItems: 'center' }}>
+            <QButton label="Scegli i pasti" onPress={() => router.navigate('/pasti')} />
+          </View>
         </Apri>
 
         {/* Each aisle keeps its place and unfolds when its first product comes and folds when its last one goes. */}
@@ -197,7 +199,7 @@ export default function Lista() {
         </Apri>
 
         <Apri show={voci.length > 0}>
-          <View style={{ alignItems: 'flex-start', marginTop: S[2] }}>
+          <View style={{ alignItems: 'center', marginTop: S[2] }}>
             <Apri show={!!testo} gap={S[4]}>
               <QButton variant="ghost" label="Vedi il messaggio" onPress={() => setAnteprima(true)} />
             </Apri>

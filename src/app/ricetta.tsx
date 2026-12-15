@@ -107,7 +107,7 @@ export default function RicettaScreen() {
         <Campo label="Note" value={note} onChangeText={setNote} />
       </View>
       {id ? (
-        <View style={{ marginTop: S[4] }}>
+        <View style={{ marginTop: S[4], alignItems: 'center' }}>
           <QDeleteButton
             label="Elimina"
             confirmLabel="Conferma"
