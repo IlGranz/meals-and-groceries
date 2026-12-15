@@ -4,7 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { QButton, QCard, QEmpty, QSkeleton, qEase, useQ } from 'quiete';
 import { Etichetta, Nota, Schermo } from '../../components/ui';
 import { ingredienti, isGruppo, type Ricetta } from '../../lib/spesa';
-import { useStato } from '../../lib/store';
+import { useDati } from '../../lib/store';
 import { D, S } from '../../lib/theme';
 
 type Tipo = 'ricette' | 'salse';
@@ -35,7 +35,7 @@ function Elenco({ tipo, voci, vuoto }: { tipo: Tipo; voci: Ricetta[]; vuoto: { t
 }
 
 export default function RicetteScreen() {
-  const { dati } = useStato();
+  const dati = useDati();
   return (
     <Schermo tab>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[4] }}>

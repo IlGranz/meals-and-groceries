@@ -3,19 +3,54 @@ import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { Copy, Send } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QButton, QCard, QCheckRow, QDeleteButton, QEmpty, QIconButton, QSheet, QSkeleton, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
 import { UltimaSpunta } from '../../components/UltimaSpunta';
 import { Apri, Campo, Etichetta, Nota, Schermo, StatoSync } from '../../components/ui';
-import { costruisciLista, daPrendere, formatQta, maiuscola, messaggio, numeroWhatsApp, REPARTI, type Voce } from '../../lib/spesa';
-import { aggiornaDalFoglio, aggiungiExtra, leggiStato, rimettiExtra, spunta, svuotaLista, togliExtra, useStato } from '../../lib/store';
+import { daPrendere, formatQta, listaDi, maiuscola, messaggio, numeroWhatsApp, REPARTI, type Voce } from '../../lib/spesa';
+import { aggiornaDalFoglio, aggiungiExtra, leggiStato, rimettiExtra, spunta, svuotaLista, togliExtra, useDati, useSync } from '../../lib/store';
 import { C, ICON, R, S } from '../../lib/theme';
 import { mostraToast } from '../../lib/toast';
 import { isLastPurchase, type Completion } from '../../lib/ultimaSpunta';
 
 const perNome = (a: Voce, b: Voce) => a.nome.localeCompare(b.nome, 'it');
+
+function togli(v: Voce) {
+  const tolti = togliExtra(v.extra);
+  mostraToast('Tolto: ' + maiuscola(v.nome), { etichetta: 'Annulla', fn: () => rimettiExtra(tolti) });
+}
+
+type Registra = (k: string, node: ComponentRef<typeof View> | null) => void;
+const stessa = (a: Voce, b: Voce) =>
+  a.k === b.k && a.nome === b.nome && a.q === b.q && a.u === b.u && a.base === b.base &&
+  a.src.join('|') === b.src.join('|') && a.extra.join('|') === b.extra.join('|');
+
+/** One line of the list. Memoized: ticking a product draws that line again, not the whole list
+ *  (a line's `Voce` is a new object at every change, so it is compared by its content). */
+const RigaVoce = memo(function RigaVoce({ v, on, last, onCheck, registra }: {
+  v: Voce; on: boolean; last: boolean; onCheck: (v: Voce, on: boolean) => void; registra: Registra;
+}) {
+  const ref = useCallback((node: ComponentRef<typeof View> | null) => registra(v.k, node), [registra, v.k]);
+  return (
+    <View collapsable={false} ref={ref}>
+      <QCheckRow
+        title={maiuscola(v.nome)}
+        meta={v.src.join(', ') || undefined}
+        value={formatQta(v.q, v.u) || undefined}
+        on={on}
+        // Bought products are struck through; house basics are ticked when missing, so they are
+        // muted while not ticked and never struck.
+        strike={!v.base}
+        muted={v.base ? !on : on}
+        last={last}
+        onPress={() => onCheck(v, on)}
+        trailing={v.extra.length ? <QIconButton flat icon="close" label={`Togli ${v.nome}`} color={C.inkMuted} onPress={() => togli(v)} /> : undefined}
+      />
+    </View>
+  );
+}, (a, b) => a.on === b.on && a.last === b.last && a.onCheck === b.onCheck && a.registra === b.registra && stessa(a.v, b.v));
 
 // For the start-up measurement (tools/misura-avvio.js): one line in the log when the list is on
 // screen with data.
@@ -27,7 +62,8 @@ function segnaPronta() {
 }
 
 export default function Lista() {
-  const { dati, sync } = useStato();
+  const dati = useDati();
+  const sync = useSync();
   const insets = useSafeAreaInsets();
   const [nuovo, setNuovo] = useState('');
   const [anteprima, setAnteprima] = useState(false);
@@ -36,6 +72,9 @@ export default function Lista() {
   const root = useRef<ComponentRef<typeof View>>(null);
   const dock = useRef<ComponentRef<typeof View>>(null);
   const rows = useRef(new Map<string, ComponentRef<typeof View>>());
+  const registra = useCallback<Registra>((k, node) => {
+    if (node) rows.current.set(k, node); else rows.current.delete(k);
+  }, []);
   const generation = useRef(0);
   const focused = useRef(false);
   const finishCompletion = useCallback(() => setCompletion(null), []);
@@ -52,7 +91,43 @@ export default function Lista() {
     return () => sub.remove();
   }, [cancelCompletion]);
 
-  const voci = useMemo(() => (dati ? costruisciLista(dati) : []), [dati]);
+  // Ticks a product. Reads the data as they are now, not as of the last render, so the one
+  // handler the rows get never changes.
+  const onCheck = useCallback(async (v: Voce, on: boolean) => {
+    const id = ++generation.current;
+    const ora = leggiStato().dati;
+    if (!ora) return;
+    if (reduce || !isLastPurchase(listaDi(ora), ora.piano, v)) {
+      spunta(v.k, v.base, !on);
+      return;
+    }
+    // Measure BEFORE the mutation removes the WhatsApp dock or shortens the scroller.
+    // Window coordinates include the current scroll offset; subtract the overlay's origin.
+    const [row, origin, button] = await Promise.all([
+      measure(rows.current.get(v.k)), measure(root.current), measure(dock.current),
+    ]);
+    if (generation.current !== id || !focused.current) return;
+    const current = leggiStato().dati;
+    if (!current) return;
+    const currentList = listaDi(current);
+    if (!currentList.some(item => item.k === v.k) || current.piano.presi[v.k]) return;
+    const last = isLastPurchase(currentList, current.piano, v);
+    spunta(v.k, false, true);
+    if (last && row && origin && button) {
+      setCompletion({ id, from: { x: row.x + 14 - origin.x, y: row.y + row.height / 2 - origin.y },
+        target: { x: origin.width * (264 / 390), y: button.y + button.height - origin.y }, width: origin.width });
+    }
+  }, [reduce]);
+
+  const voci = useMemo(() => (dati ? listaDi(dati) : []), [dati]);
+  // The list split in aisles and sorted once for each version of the list, not at every render.
+  const gruppi = useMemo(() => {
+    const normali = voci.filter((v) => !v.base);
+    return {
+      perReparto: REPARTI.map((rep) => normali.filter((v) => v.rep === rep).sort(perNome)),
+      basi: voci.filter((v) => v.base).sort(perNome),
+    };
+  }, [voci]);
   const testo = useMemo(() => (dati ? messaggio(voci, dati) : ''), [voci, dati]);
   const remaining = dati ? voci.filter(v => daPrendere(v, dati.piano)).length : 0;
   useEffect(() => { if (remaining > 0 || reduce) generation.current++; }, [remaining, reduce]);
@@ -69,9 +144,8 @@ export default function Lista() {
   }
 
   const p = dati.piano;
-  const normali = voci.filter((v) => !v.base);
-  const basi = voci.filter((v) => v.base).sort(perNome);
-  const todo = voci.filter((v) => daPrendere(v, p)).length;
+  const basi = gruppi.basi;
+  const todo = remaining;
   const pasti = Object.values(p.sel).reduce((a, b) => a + (b > 0 ? b : 0), 0);
 
   const aggiungi = () => {
@@ -79,10 +153,6 @@ export default function Lista() {
     if (!it) return;
     setNuovo('');
     mostraToast('Aggiunto: ' + maiuscola(it.nome));
-  };
-  const togli = (v: Voce) => {
-    const tolti = togliExtra(v.extra);
-    mostraToast('Tolto: ' + maiuscola(v.nome), { etichetta: 'Annulla', fn: () => rimettiExtra(tolti) });
   };
   const apriWhatsApp = () => {
     Linking.openURL('https://wa.me/' + numeroWhatsApp(dati.impostazioni.telefono) + '?text=' + encodeURIComponent(testo)).catch(() =>
@@ -94,50 +164,16 @@ export default function Lista() {
     mostraToast('Messaggio copiato');
   };
 
-  const check = async (v: Voce, on: boolean) => {
-    const id = ++generation.current;
-    if (reduce || !isLastPurchase(voci, p, v)) {
-      spunta(v.k, v.base, !on);
-      return;
-    }
-    // Measure BEFORE the mutation removes the WhatsApp dock or shortens the scroller.
-    // Window coordinates include the current scroll offset; subtract the overlay's origin.
-    const [row, origin, button] = await Promise.all([
-      measure(rows.current.get(v.k)), measure(root.current), measure(dock.current),
-    ]);
-    if (generation.current !== id || !focused.current) return;
-    const current = leggiStato().dati;
-    if (!current) return;
-    const currentList = costruisciLista(current);
-    if (!currentList.some(item => item.k === v.k) || current.piano.presi[v.k]) return;
-    const last = isLastPurchase(currentList, current.piano, v);
-    spunta(v.k, false, true);
-    if (last && row && origin && button) {
-      setCompletion({ id, from: { x: row.x + 14 - origin.x, y: row.y + row.height / 2 - origin.y },
-        target: { x: origin.width * (264 / 390), y: button.y + button.height - origin.y }, width: origin.width });
-    }
-  };
-
-  const riga = (v: Voce, i: number, n: number) => {
-    const on = v.base ? !!p.servono[v.k] : !!p.presi[v.k];
-    return (
-      <View key={v.k} collapsable={false} ref={node => { if (node) rows.current.set(v.k, node); else rows.current.delete(v.k); }}>
-        <QCheckRow
-          title={maiuscola(v.nome)}
-          meta={v.src.join(', ') || undefined}
-          value={formatQta(v.q, v.u) || undefined}
-          on={on}
-          // Bought products are struck through; house basics are ticked when missing, so they are
-          // muted while not ticked and never struck.
-          strike={!v.base}
-          muted={v.base ? !on : on}
-          last={i === n - 1}
-          onPress={() => { void check(v, on); }}
-          trailing={v.extra.length ? <QIconButton flat icon="close" label={`Togli ${v.nome}`} color={C.inkMuted} onPress={() => togli(v)} /> : undefined}
-        />
-      </View>
-    );
-  };
+  const riga = (v: Voce, i: number, n: number) => (
+    <RigaVoce
+      key={v.k}
+      v={v}
+      on={v.base ? !!p.servono[v.k] : !!p.presi[v.k]}
+      last={i === n - 1}
+      onCheck={onCheck}
+      registra={registra}
+    />
+  );
 
   // Room for the floating WhatsApp button above the tab bar.
   const spazioBottone = testo ? 52 + S[4] : 0;
@@ -178,8 +214,8 @@ export default function Lista() {
         </Apri>
 
         {/* Each aisle keeps its place and unfolds when its first product comes and folds when its last one goes. */}
-        {REPARTI.map((rep) => {
-          const g = normali.filter((v) => v.rep === rep).sort(perNome);
+        {REPARTI.map((rep, ri) => {
+          const g = gruppi.perReparto[ri];
           return (
             <Apri key={rep} show={g.length > 0}>
               <View style={{ gap: S[3] }}>

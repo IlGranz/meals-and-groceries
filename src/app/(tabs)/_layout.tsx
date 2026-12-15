@@ -3,8 +3,8 @@ import { BookOpen, ListChecks, Settings2, UtensilsCrossed } from 'lucide-react-n
 import { useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QBadge, QFloatingTabBar, useQTransitions, type QTabItem } from 'quiete';
-import { costruisciLista, daPrendere } from '../../lib/spesa';
-import { useStato } from '../../lib/store';
+import { daPrendere, listaDi } from '../../lib/spesa';
+import { useDati } from '../../lib/store';
 import { C, ICON } from '../../lib/theme';
 import { Testata } from '../_layout';
 
@@ -12,8 +12,8 @@ const ICONE = { index: ListChecks, pasti: UtensilsCrossed, ricette: BookOpen, al
 
 /** How many products are still to buy, for the number on the Lista tab. */
 function useDaPrendere() {
-  const { dati } = useStato();
-  return useMemo(() => (dati ? costruisciLista(dati).filter((v) => daPrendere(v, dati.piano)).length : 0), [dati]);
+  const dati = useDati();
+  return useMemo(() => (dati ? listaDi(dati).filter((v) => daPrendere(v, dati.piano)).length : 0), [dati]);
 }
 
 /** The Quiete tab bar, floating at the bottom within thumb reach, icons only (24px) as in the gym

@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { QChip, QDeleteButton, QEmpty, QTopBarAction, qText } from 'quiete';
 import { Apri, Campo, Schermo } from '../components/ui';
 import { ingredienti, leggiIngredienti, rigaTesto } from '../lib/spesa';
-import { eliminaRicetta, salvaRicetta, useStato } from '../lib/store';
+import { eliminaRicetta, salvaRicetta, useDati } from '../lib/store';
 import { C, S } from '../lib/theme';
 import { mostraToast } from '../lib/toast';
 
@@ -14,7 +14,7 @@ export default function RicettaScreen() {
   const id = params.id || null;
   const salsa = tipo === 'salse';
   const parola = salsa ? 'salsa' : 'ricetta';
-  const { dati } = useStato();
+  const dati = useDati();
   const navigation = useNavigation();
 
   const esistente = id ? dati?.[tipo].find((r) => r.id === id) : undefined;

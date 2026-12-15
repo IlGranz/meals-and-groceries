@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import {
   costruisciLista, formatQta, indovinaReparto, leggiIngredienti, leggiRiga, messaggio, normalizza,
-  numeroWhatsApp, pianoVuoto, type Dati, type Ricetta,
+  listaDi, numeroWhatsApp, pianoVuoto, riusa, type Dati, type Ricetta,
 } from '../src/lib/spesa';
 
 const vuoti = (extra: Partial<Dati> = {}): Dati => ({ ...normalizza({}), ...extra });
@@ -102,4 +102,32 @@ test('indovinaReparto and normalizza handle odd input', () => {
   expect(d.ricette.map((r) => r.id)).toEqual(['y', 'x']);
   expect(d.extra).toEqual([]);
   expect(d.piano).toEqual(pianoVuoto());
+});
+
+test('riusa keeps the identity of everything that did not change', () => {
+  const prima = normalizza({
+    ricette: [{ id: 'a', nome: 'A', ingredienti: [{ nome: 'x', qta: 1, unita: 'g' }] }, { id: 'b', nome: 'B', ingredienti: [] }],
+    piano: { sel: { a: 1 } },
+  });
+  // Same content, other objects, other key order: the very same object comes back.
+  const uguale = normalizza(JSON.parse(JSON.stringify({ piano: { sel: { a: 1 } }, ricette: prima.ricette })));
+  expect(riusa(prima, uguale)).toBe(prima);
+  // Only the plan changed: recipes keep their identity.
+  const cambiato = normalizza({ ...JSON.parse(JSON.stringify(prima)), piano: { sel: { a: 2 } } });
+  const out = riusa(prima, cambiato);
+  expect(out).not.toBe(prima);
+  expect(out.ricette).toBe(prima.ricette);
+  expect(out.piano.sel).toEqual({ a: 2 });
+  // One recipe changed: the other one keeps its identity.
+  const ric = JSON.parse(JSON.stringify(prima));
+  ric.ricette[0].nome = 'A2';
+  const out2 = riusa(prima, normalizza(ric));
+  expect(out2.ricette[0]).not.toBe(prima.ricette[0]);
+  expect(out2.ricette[1]).toBe(prima.ricette[1]);
+});
+
+test('listaDi gives the same list again for the same data', () => {
+  const d = vuoti({ extra: [{ id: 'a', ...leggiRiga('2 l latte'), creato: 1 }] });
+  expect(listaDi(d)).toBe(listaDi(d));
+  expect(listaDi({ ...d })).not.toBe(listaDi(d));
 });

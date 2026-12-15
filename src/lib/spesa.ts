@@ -139,13 +139,7 @@ export function scelti(r: Ricetta, p: Piano): Ing[] {
     .map((i, gi) => (isGruppo(i) ? i.opzioni[ch[gi]] || i.opzioni[0] : i))
     .filter((i): i is Ing => !!i);
 }
-export function sceltiTesto(r: Ricetta, p: Piano): string[] {
-  const ch = p.scelte[r.id] || {};
-  return ingredienti(r)
-    .map((i, gi) => (isGruppo(i) ? (i.opzioni[ch[gi]] || i.opzioni[0])?.nome : null))
-    .filter((x): x is string => !!x)
-    .map(maiuscola);
-}
+export const sceltiTesto = (r: Ricetta, p: Piano): string[] => sceltiTestoDa(r, p.scelte[r.id]);
 
 const baseDi = (i: Ing) => (i.base != null ? !!i.base : sembraBase(i.nome));
 
@@ -268,4 +262,42 @@ export function normalizza(raw: unknown): Dati {
     },
     impostazioni: { telefono: String(im.telefono || ''), saluto: String(im.saluto || '') },
   };
+}
+
+/** `next` with every part equal to the same part of `prev` replaced by that part: if nothing
+ *  changed it returns `prev` itself, and a change leaves the other parts' identity alone, so
+ *  memoized components do not draw again for data that did not change. Key order is ignored. */
+export function riusa<T>(prev: unknown, next: T): T {
+  if (prev === next) return next;
+  if (Array.isArray(next) && Array.isArray(prev)) {
+    const out = next.map((x, i) => riusa(prev[i], x));
+    return (out.length === prev.length && out.every((x, i) => x === prev[i]) ? prev : out) as T;
+  }
+  if (next && prev && typeof next === 'object' && typeof prev === 'object' && !Array.isArray(prev)) {
+    const a = prev as Record<string, unknown>;
+    const b = next as Record<string, unknown>;
+    const chiavi = Object.keys(b);
+    const out: Record<string, unknown> = {};
+    for (const k of chiavi) out[k] = riusa(a[k], b[k]);
+    const stesso = chiavi.length === Object.keys(a).length && chiavi.every((k) => out[k] === a[k]);
+    return (stesso ? prev : out) as T;
+  }
+  return next;
+}
+
+const listeFatte = new WeakMap<Dati, Voce[]>();
+/** costruisciLista, worked out once for each version of the data: the Lista screen and the tab's
+ *  badge both ask for it. */
+export function listaDi(d: Dati): Voce[] {
+  let l = listeFatte.get(d);
+  if (!l) { l = costruisciLista(d); listeFatte.set(d, l); }
+  return l;
+}
+
+/** The picks of one meal as text, for its card: "Pesce: Nasello". */
+export function sceltiTestoDa(r: Ricetta, ch: Record<string, number> | undefined): string[] {
+  return ingredienti(r)
+    .map((i, gi) => (isGruppo(i) ? (i.opzioni[ch?.[gi] as number] || i.opzioni[0])?.nome : null))
+    .filter((x): x is string => !!x)
+    .map(maiuscola);
 }

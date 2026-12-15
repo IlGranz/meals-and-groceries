@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { QButton, QChip, QSheet, qText, useQSheet } from 'quiete';
 import { Apri } from './ui';
-import { scegli, useStato } from '../lib/store';
+import { scegli, useDati } from '../lib/store';
 import { formatQta, ingredienti, isGruppo, maiuscola, salseDi, type Ing, type Ricetta } from '../lib/spesa';
 import { C, S } from '../lib/theme';
 import { mostraToast } from '../lib/toast';
@@ -47,7 +47,7 @@ const etichetta = (o: Ing) => {
 
 function Pagina({ ricetta, modo }: { ricetta: Ricetta; modo: Modo }) {
   const sheet = useQSheet();
-  const { dati } = useStato();
+  const dati = useDati();
   const piano = dati?.piano;
   const salse = salseDi(ricetta, dati?.salse ?? []);
   const gruppi = ingredienti(ricetta)
