@@ -73,7 +73,9 @@ export default function AltroScreen() {
           </QUnfold>
           <QButton variant="soft" small label="Aggiorna ora" onPress={aggiornaDalFoglio} />
           <Nota>Le ricette e la lista stanno nel tuo Foglio «App spesa». Se scolleghi il telefono, i dati restano nel Foglio.</Nota>
-          <QDeleteButton label="Scollega" confirmLabel="Conferma" cancelLabel="Annulla" onConfirm={scollega} />
+          <View style={{ alignItems: 'center' }}>
+            <QDeleteButton label="Scollega" confirmLabel="Conferma" cancelLabel="Annulla" onConfirm={scollega} />
+          </View>
         </View>
       </QCard>
 
