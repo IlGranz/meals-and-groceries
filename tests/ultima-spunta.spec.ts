@@ -15,7 +15,7 @@ async function open(page: Page, count = 3, complete = false) {
   await page.setViewportSize({ width: 390, height: 808 });
   // Expo 58 serves its HTML before Metro's enhanceMiddleware. SQLite's web worker
   // still needs an isolated document; apply the preview server's intended headers here.
-  await page.route('http://localhost:8099/**', async route => {
+  await page.route('http://localhost:8081/**', async route => {
     if (route.request().resourceType() !== 'document') { await route.continue(); return; }
     const response = await route.fetch();
     await route.fulfill({ response, headers: { ...response.headers(),

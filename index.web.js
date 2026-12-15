@@ -5,16 +5,9 @@
 //   SQLite worker must have finished loading first, so the kv-store database is opened once
 //   asynchronously here ('ExpoSQLiteStorage' is the name expo-sqlite's kv-store uses).
 // - Manrope: on Android the fonts are built into the app (expo-font config plugin); on the web
-//   they are loaded here, under the same family names Quiete uses, so text is measured as on the phone.
+//   they are loaded here with Quiete's own quieteFonts (same family names), so text is measured as on the phone.
 // Only then is the Expo Router entry required.
 import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
-import {
-  Manrope_400Regular,
-  Manrope_500Medium,
-  Manrope_600SemiBold,
-  Manrope_700Bold,
-  Manrope_800ExtraBold,
-} from '@expo-google-fonts/manrope';
 import * as Font from 'expo-font';
 import { openDatabaseAsync } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
@@ -25,16 +18,17 @@ const warmUpDatabase = async () => {
   await db.closeAsync();
 };
 
-const fonts = { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold };
-
-Promise.all([LoadSkiaWeb({ locateFile: (file) => `/${file}` }), warmUpDatabase(), Font.loadAsync(fonts)]).then(() => {
-  // Test hook: does nothing unless a test sets globalThis.__SEME_PROVA__ (an object of
-  // key -> JSON string) before the page loads, e.g. with Playwright's addInitScript.
-  const seed = globalThis.__SEME_PROVA__;
-  if (seed && typeof seed === 'object') {
-    for (const [key, value] of Object.entries(seed)) {
-      Storage.setItemSync(key, value);
+// quiete imports Skia, so it is required only once CanvasKit has loaded (like the router below).
+Promise.all([LoadSkiaWeb({ locateFile: (file) => `/${file}` }), warmUpDatabase()])
+  .then(() => Font.loadAsync(require('quiete').quieteFonts))
+  .then(() => {
+    // Test hook: does nothing unless a test sets globalThis.__SEME_PROVA__ (an object of
+    // key -> JSON string) before the page loads, e.g. with Playwright's addInitScript.
+    const seed = globalThis.__SEME_PROVA__;
+    if (seed && typeof seed === 'object') {
+      for (const [key, value] of Object.entries(seed)) {
+        Storage.setItemSync(key, value);
+      }
     }
-  }
-  require('expo-router/entry');
-});
+    require('expo-router/entry');
+  });

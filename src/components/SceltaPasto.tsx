@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { QButton, QChip, QSheet, qText, useQSheet } from 'quiete';
+import { Apri } from './ui';
 import { scegli, useStato } from '../lib/store';
 import { formatQta, ingredienti, isGruppo, maiuscola, salseDi, type Ing, type Ricetta } from '../lib/spesa';
 import { C, S } from '../lib/theme';
@@ -87,7 +88,7 @@ function Pagina({ ricetta, modo }: { ricetta: Ricetta; modo: Modo }) {
           </View>
         );
       })}
-      {salse.length ? (
+      <Apri show={salse.length > 0}>
         <View style={{ gap: S[3] }}>
           <Text style={[qText.headline, { color: C.ink }]}>Vuoi aggiungere la salsa?</Text>
           <Riga>
@@ -97,7 +98,7 @@ function Pagina({ ricetta, modo }: { ricetta: Ricetta; modo: Modo }) {
             <QChip label="No, senza salsa" on={salsa === ''} onPress={() => setSalsa('')} />
           </Riga>
         </View>
-      ) : null}
+      </Apri>
       <View style={{ gap: S[2], marginTop: S[2] }}>
         <QButton block label={modo === 'aggiungi' ? 'Aggiungi alla lista' : 'Salva le scelte'} onPress={conferma} />
         <QButton block variant="ghost" label="Annulla" onPress={sheet.close} />

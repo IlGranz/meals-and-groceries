@@ -6,9 +6,9 @@ import { Copy, Send } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QButton, QCard, QCheckRow, QDeleteButton, QIconButton, QSheet, QSkeleton, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
+import { QButton, QCard, QCheckRow, QDeleteButton, QEmpty, QIconButton, QSheet, QSkeleton, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
 import { UltimaSpunta } from '../../components/UltimaSpunta';
-import { Campo, Etichetta, Nota, Schermo, StatoSync } from '../../components/ui';
+import { Apri, Campo, Etichetta, Nota, Schermo, StatoSync } from '../../components/ui';
 import { costruisciLista, daPrendere, formatQta, maiuscola, messaggio, numeroWhatsApp, REPARTI, type Voce } from '../../lib/spesa';
 import { aggiornaDalFoglio, aggiungiExtra, leggiStato, rimettiExtra, spunta, svuotaLista, togliExtra, useStato } from '../../lib/store';
 import { C, ICON, R, S } from '../../lib/theme';
@@ -161,48 +161,56 @@ export default function Lista() {
           <QIconButton icon="plus" label="Aggiungi alla lista" color={C.accentInk} onPress={aggiungi} />
         </View>
 
-        {voci.length ? (
+        <Apri show={voci.length > 0}>
           <Text style={[qText.headline, { color: C.ink }]}>
             {todo ? `${todo} da prendere` : 'Hai preso tutto'}
             <Text style={{ color: C.inkMuted }}>{pasti ? ` · da ${pasti} ${pasti === 1 ? 'pasto' : 'pasti'}` : ''}</Text>
           </Text>
-        ) : (
-          <View style={{ gap: S[4] }}>
-            <Nota>La lista è vuota. Scegli i pasti della settimana oppure aggiungi un prodotto qui sopra.</Nota>
-            <QButton label="Scegli i pasti" onPress={() => router.navigate('/pasti')} />
-          </View>
-        )}
+        </Apri>
+        <Apri show={voci.length === 0}>
+          <QEmpty
+            title="La lista è vuota"
+            text="Scegli i pasti della settimana oppure aggiungi un prodotto qui sopra."
+            action={{ label: 'Scegli i pasti', onPress: () => router.navigate('/pasti') }}
+          />
+        </Apri>
 
+        {/* Each aisle keeps its place and unfolds when its first product comes and folds when its last one goes. */}
         {REPARTI.map((rep) => {
           const g = normali.filter((v) => v.rep === rep).sort(perNome);
-          if (!g.length) return null;
           return (
-            <View key={rep} style={{ gap: S[3] }}>
-              <Etichetta>{rep}</Etichetta>
-              <QCard style={{ paddingVertical: S[1] }}>{g.map((v, i) => riga(v, i, g.length))}</QCard>
-            </View>
+            <Apri key={rep} show={g.length > 0}>
+              <View style={{ gap: S[3] }}>
+                <Etichetta>{rep}</Etichetta>
+                <QCard style={{ paddingVertical: S[1] }}>{g.map((v, i) => riga(v, i, g.length))}</QCard>
+              </View>
+            </Apri>
           );
         })}
 
-        {basi.length ? (
+        <Apri show={basi.length > 0}>
           <View style={{ gap: S[3] }}>
             <Etichetta>Basi di casa</Etichetta>
             <Nota>Di solito ci sono già: spunta solo quelle che mancano e finiscono nel messaggio.</Nota>
             <QCard style={{ paddingVertical: S[1] }}>{basi.map((v, i) => riga(v, i, basi.length))}</QCard>
           </View>
-        ) : null}
+        </Apri>
 
-        {voci.length ? (
-          <View style={{ gap: S[4], alignItems: 'flex-start', marginTop: S[2] }}>
-            {testo ? <QButton variant="ghost" label="Vedi il messaggio" onPress={() => setAnteprima(true)} /> : null}
-            <QDeleteButton
-              label="Svuota la lista"
-              confirmLabel="Conferma"
-              cancelLabel="Annulla"
-              onConfirm={() => { svuotaLista(); mostraToast('Lista svuotata: le ricette restano'); }}
-            />
+        <Apri show={voci.length > 0}>
+          <View style={{ alignItems: 'flex-start', marginTop: S[2] }}>
+            <Apri show={!!testo} gap={S[4]}>
+              <QButton variant="ghost" label="Vedi il messaggio" onPress={() => setAnteprima(true)} />
+            </Apri>
+            <View style={{ marginTop: S[4] }}>
+              <QDeleteButton
+                label="Svuota la lista"
+                confirmLabel="Conferma"
+                cancelLabel="Annulla"
+                onConfirm={() => { svuotaLista(); mostraToast('Lista svuotata: le ricette restano'); }}
+              />
+            </View>
           </View>
-        ) : null}
+        </Apri>
       </Schermo>
 
       {testo ? (

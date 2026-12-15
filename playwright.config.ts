@@ -2,7 +2,7 @@
 // Uses the Chrome installed on this PC (channel 'chrome'), so no browser download is needed.
 import { defineConfig } from '@playwright/test';
 
-const PORT = 8099;
+const PORT = 8081;
 
 export default defineConfig({
   testDir: 'tests',

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { QButton, QCard, QSkeleton, qEase, useQ } from 'quiete';
+import { QButton, QCard, QEmpty, QSkeleton, qEase, useQ } from 'quiete';
 import { Etichetta, Nota, Schermo } from '../../components/ui';
 import { ingredienti, isGruppo, type Ricetta } from '../../lib/spesa';
 import { useStato } from '../../lib/store';
@@ -17,9 +17,9 @@ function anteprima(r: Ricetta) {
 
 const apri = (tipo: Tipo, id?: string) => router.push({ pathname: '/ricetta', params: id ? { tipo, id } : { tipo } });
 
-function Elenco({ tipo, voci, vuoto }: { tipo: Tipo; voci: Ricetta[]; vuoto: string }) {
+function Elenco({ tipo, voci, vuoto }: { tipo: Tipo; voci: Ricetta[]; vuoto: { titolo: string; testo?: string } }) {
   const { reduce } = useQ();
-  if (!voci.length) return <Nota>{vuoto}</Nota>;
+  if (!voci.length) return <QEmpty title={vuoto.titolo} text={vuoto.testo} />;
   return (
     <View style={{ gap: S[4] }}>
       {voci.map((r, i) => (
@@ -45,9 +45,9 @@ export default function RicetteScreen() {
       {dati ? (
         <>
           <Etichetta>Ricette</Etichetta>
-          <Elenco tipo="ricette" voci={dati.ricette} vuoto="Nessuna ricetta ancora. Aggiungi la prima." />
+          <Elenco tipo="ricette" voci={dati.ricette} vuoto={{ titolo: 'Nessuna ricetta ancora', testo: 'Aggiungi la prima.' }} />
           <Etichetta>Salse</Etichetta>
-          <Elenco tipo="salse" voci={dati.salse} vuoto="Nessuna salsa ancora." />
+          <Elenco tipo="salse" voci={dati.salse} vuoto={{ titolo: 'Nessuna salsa ancora' }} />
           <Nota>Puoi anche chiedere a Claude di aggiungere una ricetta: scrive nel Foglio e l&apos;app si aggiorna da sola.</Nota>
         </>
       ) : (

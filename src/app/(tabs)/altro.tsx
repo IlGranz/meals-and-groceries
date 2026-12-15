@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { QButton, QCard, QDeleteButton, QSwitch, qText } from 'quiete';
+import { QButton, QCard, QDeleteButton, QSwitch, QUnfold, qText } from 'quiete';
 import { Campo, Etichetta, Nota, Schermo, StatoSync } from '../../components/ui';
 import { aggiornaDalFoglio, impostaVibrazione, salvaImpostazioni, scollega, useStato } from '../../lib/store';
 import { C, S } from '../../lib/theme';
@@ -67,7 +67,10 @@ export default function AltroScreen() {
       <Etichetta>Foglio Google</Etichetta>
       <QCard>
         <View style={{ gap: S[4] }}>
-          <StatoSync sync={stato.sync} onRiprova={aggiornaDalFoglio} />
+          {/* The line grows from 24 to 44px when something is wrong: its height eases (Unfold). */}
+          <QUnfold show>
+            <StatoSync sync={stato.sync} onRiprova={aggiornaDalFoglio} />
+          </QUnfold>
           <QButton variant="soft" small label="Aggiorna ora" onPress={aggiornaDalFoglio} />
           <Nota>Le ricette e la lista stanno nel tuo Foglio «App spesa». Se scolleghi il telefono, i dati restano nel Foglio.</Nota>
           <QDeleteButton label="Scollega" confirmLabel="Conferma" cancelLabel="Annulla" onConfirm={scollega} />

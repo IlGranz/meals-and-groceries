@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { QButton, QCard, QSkeleton, qEase, qText, useQ } from 'quiete';
+import { QButton, QCard, QEmpty, QSkeleton, qEase, qText, useQ } from 'quiete';
 import { SceltaPasto } from '../../components/SceltaPasto';
-import { Campo, Contatore, Etichetta, Nota, Schermo } from '../../components/ui';
+import { Apri, Campo, Contatore, Etichetta, Nota, Schermo } from '../../components/ui';
 import { cambiaPasto, cambiaSalsa, useStato } from '../../lib/store';
 import { haScelte, ingredienti, salseDi, sceltiTesto, type Dati, type Ricetta } from '../../lib/spesa';
 import { C, D, S } from '../../lib/theme';
@@ -47,12 +47,12 @@ function CartaPasto({ r, dati, onApri }: { r: Ricetta; dati: Dati; onApri: (a: A
         <View style={{ flex: 1, gap: S[1] }}>
           <Text style={[qText.headline, { color: C.ink }]}>{r.nome}</Text>
           <Text numberOfLines={2} style={[qText.caption, { color: C.inkMuted }]}>{metaRicetta(r)}</Text>
-          {scelte ? (
+          <Apri show={!!scelte} gap={S[1]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: S[2] }}>
               <Text style={[qText.caption, { color: C.accentInk, flexShrink: 1 }]}>{scelte}</Text>
               <QButton variant="ghost" small label="Cambia" onPress={() => onApri({ id: r.id, modo: 'modifica' })} style={{ marginLeft: -S[3] }} />
             </View>
-          ) : null}
+          </Apri>
         </View>
         <Porzioni n={n} nome={r.nome} onCambia={cambia} />
       </View>
@@ -114,15 +114,17 @@ export default function Pasti() {
                   </Entrata>
                 ))}
               </View>
-            ) : (
+            ) : null}
+            <Apri show={trovate.length === 0}>
               <Nota>Nessuna ricetta con questo nome.</Nota>
-            )}
+            </Apri>
           </>
         ) : (
-          <View style={{ gap: S[4] }}>
-            <Nota>Nessuna ricetta ancora. Aggiungi la prima nella scheda Ricette.</Nota>
-            <QButton variant="soft" label="Vai alle ricette" onPress={() => router.navigate('/ricette')} />
-          </View>
+          <QEmpty
+            title="Nessuna ricetta ancora"
+            text="Aggiungi la prima nella scheda Ricette."
+            action={{ label: 'Vai alle ricette', onPress: () => router.navigate('/ricette') }}
+          />
         )}
 
         {dati.salse.length ? (

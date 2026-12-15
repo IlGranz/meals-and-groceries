@@ -5,7 +5,7 @@ import { CloudAlert, CloudCheck, CloudOff, RefreshCw, type LucideIcon } from 'lu
 import { type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type ScrollViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QClayInset, QField, QIconButton, QLabel, QPressable, qTabBarSpace, qText, qTopBarHeight } from 'quiete';
+import { QClayInset, QField, QIconButton, QLabel, QPressable, qTabBarSpace, qText, qTopBarHeight, QUnfold } from 'quiete';
 import { C, clay, ICON, R, S, TOUCH } from '../lib/theme';
 import type { Sync } from '../lib/store';
 
@@ -79,6 +79,17 @@ export function Schermo({ children, tab, extraBottom = 0, ...rest }: { children:
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** The Unfold (Quiete, Motion) for a block that appears or disappears inside a column with a gap:
+ *  a hidden QUnfold would still take the gap, so the gap moves inside it (padding on top, and the
+ *  same amount pulled back with a negative margin). Pass the gap of the parent column. */
+export function Apri({ show, gap = S[5], children }: { show: boolean; gap?: number; children?: ReactNode }) {
+  return (
+    <View style={{ marginTop: -gap }}>
+      <QUnfold show={show} style={{ paddingTop: gap }}>{children}</QUnfold>
+    </View>
   );
 }
 

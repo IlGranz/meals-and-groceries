@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { QButton, QChip, QDeleteButton, QTopBarAction, qText } from 'quiete';
-import { Campo, Nota, Schermo } from '../components/ui';
+import { QChip, QDeleteButton, QEmpty, QTopBarAction, qText } from 'quiete';
+import { Apri, Campo, Schermo } from '../components/ui';
 import { ingredienti, leggiIngredienti, rigaTesto } from '../lib/spesa';
 import { eliminaRicetta, salvaRicetta, useStato } from '../lib/store';
 import { C, S } from '../lib/theme';
@@ -59,8 +59,10 @@ export default function RicettaScreen() {
   if (mancante) {
     return (
       <Schermo>
-        <Nota>{salsa ? 'Questa salsa non c\'è più.' : 'Questa ricetta non c\'è più.'}</Nota>
-        <QButton variant="ghost" label="Torna indietro" onPress={() => router.back()} />
+        <QEmpty
+          title={salsa ? 'Questa salsa non c\'è più' : 'Questa ricetta non c\'è più'}
+          action={{ label: 'Torna indietro', onPress: () => router.back() }}
+        />
       </Schermo>
     );
   }
@@ -87,7 +89,7 @@ export default function RicettaScreen() {
           help="Uno per riga: prima quantità e unità, poi il nome. Per le alternative una riga con | in mezzo, es. «Pesce: 400 g nasello | 400 g merluzzo». Sale, olio e spezie finiscono da soli tra le basi di casa."
           autoCapitalize="none"
         />
-        {!salsa && tutteSalse.length ? (
+        <Apri show={!salsa && tutteSalse.length > 0} gap={S[4]}>
           <View style={{ gap: S[3] }}>
             <Text style={[qText.headline, { color: C.ink }]}>Salse da proporre</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S[2], rowGap: S[4] }}>
@@ -101,7 +103,7 @@ export default function RicettaScreen() {
               ))}
             </View>
           </View>
-        ) : null}
+        </Apri>
         <Campo label="Note" value={note} onChangeText={setNote} />
       </View>
       {id ? (
