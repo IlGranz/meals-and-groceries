@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { QButton, QCard, QSkeleton, QStepper, qEase, qText, useQ } from 'quiete';
+import { QButton, QCard, QSkeleton, qEase, qText, useQ } from 'quiete';
 import { SceltaPasto } from '../../components/SceltaPasto';
-import { Campo, Etichetta, Nota, Schermo } from '../../components/ui';
+import { Campo, Contatore, Etichetta, Nota, Schermo } from '../../components/ui';
 import { cambiaPasto, cambiaSalsa, useStato } from '../../lib/store';
 import { haScelte, ingredienti, salseDi, sceltiTesto, type Dati, type Ricetta } from '../../lib/spesa';
 import { C, D, S } from '../../lib/theme';
@@ -144,14 +144,12 @@ export default function Pasti() {
   );
 }
 
-/** How many of a meal: Quiete's stepper, collapsed at zero so only + shows until the meal is added. */
+/** How many of a meal: the sage stepper, collapsed at zero so only + shows until the meal is added. */
 function Porzioni({ n, nome, onCambia }: { n: number; nome: string; onCambia: (delta: number) => void }) {
   return (
-    <QStepper
+    <Contatore
       value={n}
       onChange={(v) => onCambia(v - n)}
-      collapse
-      label={nome}
       minusLabel={`Togli una porzione di ${nome}`}
       plusLabel={`Aggiungi ${nome}`}
       valueLabel={`${n} in lista`}
