@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { QButton, QCard, QDeleteButton, QSwitch, QUnfold, qText } from 'quiete';
+import { QButton, QCard, QDeleteButton, QHapticTester, QSwitch, QUnfold, qText } from 'quiete';
 import { Campo, Etichetta, Nota, Schermo, StatoSync } from '../../components/ui';
 import { aggiornaDalFoglio, impostaVibrazione, salvaImpostazioni, scollega, useDati, useSync, useVibrazione } from '../../lib/store';
 import { C, S } from '../../lib/theme';
@@ -64,6 +64,12 @@ export default function AltroScreen() {
           </View>
           <QSwitch label="Vibrazione" value={vibrazione} onValueChange={impostaVibrazione} />
         </View>
+        <QUnfold show={vibrazione}>
+          <View style={{ gap: S[2], paddingTop: S[4] }}>
+            <Text style={[qText.caption, { color: C.inkMuted }]}>Prova le intensità</Text>
+            <QHapticTester />
+          </View>
+        </QUnfold>
       </QCard>
 
       <Etichetta>Foglio Google</Etichetta>
