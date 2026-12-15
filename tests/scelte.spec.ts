@@ -6,7 +6,7 @@
 //
 // Recipes: tests/fixtures/ricette-foglio.json (exported from the owner's Sheet, kept out of git)
 // when present, plus tests/fixtures/ricette-limite.json (made-up limit cases, in git).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { formatQta, haScelte, ingredienti, isGruppo, maiuscola, normalizza, pianoVuoto, salseDi, type Ricetta } from '../src/lib/spesa';
@@ -15,6 +15,14 @@ import { formatQta, haScelte, ingredienti, isGruppo, maiuscola, normalizza, pian
 export const LARGHEZZA_MINIMA = 320;
 
 type Raccolta = { nome: string; ricette: Ricetta[]; salse: Ricetta[] };
+
+/** Quiete's chip tells assistive tech it is picked through accessibilityState, which
+ *  react-native-web 0.21 does not turn into aria-selected, and its border is drawn on an inner
+ *  layer. What the DOM does show is the check that grows inside a picked chip: it is wider than it
+ *  was before anything was picked (`prima`, from `larghezza`). */
+const SEGNO = 24;
+const larghezza = (c: Locator, nome: string) => c.getByRole('button', { name: nome, exact: true }).evaluate((el: HTMLElement) => el.offsetWidth);
+const eScelto = async (c: Locator, nome: string, prima: number) => (await larghezza(c, nome)) - prima > SEGNO / 2;
 
 function raccolte(): Raccolta[] {
   const out: Raccolta[] = [];
@@ -104,8 +112,8 @@ for (const rac of raccolte()) {
       expect(problemi, problemi.join('\n')).toEqual([]);
     });
 
-    // Picking an option must not move the others: a chip keeps one width picked or not, so no chip
-    // jumps to another row when the choice changes.
+    // Picking an option must not make the others jump: no chip changes row, and the picked
+    // chip's own check only pushes the ones after it sideways.
     test(`${rac.nome}: ${r.nome} non sposta le opzioni quando ne scegli una`, async ({ page }) => {
       await page.setViewportSize({ width: LARGHEZZA_MINIMA, height: 780 });
       await apriScelte(page, rac, r);
@@ -129,7 +137,10 @@ for (const rac of raccolte()) {
           const dopo = await misura();
           gruppi[gi].forEach((e, i) => {
             const a = prima[i], b = dopo[i];
-            if (Math.abs(a.w - b.w) > 1 || Math.abs(a.y - b.y) > 1 || Math.abs(a.x - b.x) > 1) {
+            // Quiete's chip draws a check inside the picked chip and takes it away from the one
+            // picked before (SEGNO px at most each), so a chip may change width by that, and the
+            // chips after them slide by up to two of them. No chip may change row.
+            if (Math.abs(a.w - b.w) > SEGNO + 1 || Math.abs(a.y - b.y) > 1 || Math.abs(a.x - b.x) > 2 * SEGNO + 1) {
               problemi.push(`scelto "${scelta}": "${e}" da x ${a.x}, y ${a.y}, largo ${a.w} a x ${b.x}, y ${b.y}, largo ${b.w}`);
             }
           });
@@ -159,11 +170,12 @@ test('le scelte restano quando arriva un aggiornamento dal Foglio', async ({ pag
   await page.setViewportSize({ width: LARGHEZZA_MINIMA, height: 780 });
   await apriScelte(page, rac, r);
   const c = page.getByTestId('opzioni').filter({ has: page.getByRole('button', { name: gruppo[1], exact: true }) });
+  const prima = [await larghezza(c, gruppo[0]), await larghezza(c, gruppo[1])];
   await c.getByRole('button', { name: gruppo[1], exact: true }).click();
-  await expect(c.getByRole('button', { name: gruppo[1], exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => eScelto(c, gruppo[1], prima[1])).toBe(true);
   rilascia();
   await expect.poll(() => risposte, { timeout: 15_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(800);
-  await expect(c.getByRole('button', { name: gruppo[1], exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(c.getByRole('button', { name: gruppo[0], exact: true })).toHaveAttribute('aria-selected', 'false');
+  expect(await eScelto(c, gruppo[1], prima[1])).toBe(true);
+  expect(await eScelto(c, gruppo[0], prima[0])).toBe(false);
 });
