@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { QButton, QCard, QEmpty, QSkeleton, qEase, useQ } from 'quiete';
-import { Etichetta, Nota, Schermo } from '../../components/ui';
+import { Etichetta, Illustrazione, Nota, Schermo } from '../../components/ui';
 import { ingredienti, isGruppo, type Ricetta } from '../../lib/spesa';
 import { useDati } from '../../lib/store';
 import { D, S } from '../../lib/theme';
@@ -19,7 +19,14 @@ const apri = (tipo: Tipo, id?: string) => router.push({ pathname: '/ricetta', pa
 
 function Elenco({ tipo, voci, vuoto }: { tipo: Tipo; voci: Ricetta[]; vuoto: { titolo: string; testo?: string } }) {
   const { reduce } = useQ();
-  if (!voci.length) return <QEmpty title={vuoto.titolo} text={vuoto.testo} />;
+  if (!voci.length) {
+    return (
+      <View>
+        {tipo === 'ricette' && <Illustrazione source={require('../../../assets/empty/meals-ricette.png')} width={132} />}
+        <QEmpty title={vuoto.titolo} text={vuoto.testo} />
+      </View>
+    );
+  }
   return (
     <View style={{ gap: S[4] }}>
       {voci.map((r, i) => (

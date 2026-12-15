@@ -8,7 +8,7 @@ import { AppState, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QButton, QCard, QCheckRow, QDeleteButton, QEmpty, QIconButton, QSheet, QSkeleton, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
 import { UltimaSpunta } from '../../components/UltimaSpunta';
-import { Apri, Campo, Etichetta, Nota, Schermo, StatoSync } from '../../components/ui';
+import { Apri, Campo, Etichetta, Illustrazione, Nota, Schermo, StatoSync } from '../../components/ui';
 import { daPrendere, formatQta, listaDi, maiuscola, messaggio, numeroWhatsApp, REPARTI, type Voce } from '../../lib/spesa';
 import { aggiornaDalFoglio, aggiungiExtra, leggiStato, rimettiExtra, spunta, svuotaLista, togliExtra, useDati, useSync } from '../../lib/store';
 import { C, ICON, R, S } from '../../lib/theme';
@@ -204,6 +204,7 @@ export default function Lista() {
           </Text>
         </Apri>
         <Apri show={voci.length === 0}>
+          <Illustrazione source={require('../../../assets/empty/meals-spesa.png')} width={148} />
           <QEmpty
             title="La lista è vuota"
             text="Scegli i pasti della settimana oppure aggiungi un prodotto qui sopra."

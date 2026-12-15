@@ -5,7 +5,7 @@ import { Text, View, type ListRenderItemInfo } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { QButton, QCard, QEmpty, QSkeleton, QStepper, qEase, qText, useQ } from 'quiete';
 import { SceltaPasto } from '../../components/SceltaPasto';
-import { Apri, Campo, Etichetta, Nota, Schermo, SchermoElenco } from '../../components/ui';
+import { Apri, Campo, Etichetta, Illustrazione, Nota, Schermo, SchermoElenco } from '../../components/ui';
 import { cambiaPasto, cambiaSalsa, useDati } from '../../lib/store';
 import { haScelte, ingredienti, salseDi, sceltiTestoDa, type Ricetta } from '../../lib/spesa';
 import { C, D, S } from '../../lib/theme';
@@ -118,13 +118,21 @@ export default function Pasti() {
   const testa = dati.ricette.length ? (
     <View style={{ gap: S[5], marginBottom: S[5] }}>
       <Campo label="Cerca una ricetta" value={cerca} onChangeText={setCerca} returnKeyType="search" autoCorrect={false} />
-      <Nota>{riassunto}</Nota>
+      {scelti ? (
+        <Nota>{riassunto}</Nota>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[3] }}>
+          <Illustrazione source={require('../../../assets/empty/meals-pasti.png')} width={94} />
+          <Nota style={{ flex: 1 }}>{riassunto}</Nota>
+        </View>
+      )}
       <Apri show={trovate.length === 0}>
         <Nota>Nessuna ricetta con questo nome.</Nota>
       </Apri>
     </View>
   ) : (
     <View style={{ marginBottom: S[5] }}>
+      <Illustrazione source={require('../../../assets/empty/meals-ricette.png')} width={132} />
       <QEmpty
         title="Nessuna ricetta ancora"
         text="Aggiungi la prima nella scheda Ricette."
