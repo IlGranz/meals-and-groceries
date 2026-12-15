@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Text, View, type ListRenderItemInfo } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { QButton, QCard, QEmpty, QSkeleton, qEase, qText, useQ } from 'quiete';
+import { QButton, QCard, QEmpty, QSkeleton, QStepper, qEase, qText, useQ } from 'quiete';
 import { SceltaPasto } from '../../components/SceltaPasto';
-import { Apri, Campo, Contatore, Etichetta, Nota, Schermo, SchermoElenco } from '../../components/ui';
+import { Apri, Campo, Etichetta, Nota, Schermo, SchermoElenco } from '../../components/ui';
 import { cambiaPasto, cambiaSalsa, useDati } from '../../lib/store';
 import { haScelte, ingredienti, salseDi, sceltiTestoDa, type Ricetta } from '../../lib/spesa';
 import { C, D, S } from '../../lib/theme';
@@ -163,12 +163,15 @@ export default function Pasti() {
   );
 }
 
-/** How many of a meal: the sage stepper, collapsed at zero so only + shows until the meal is added. */
+/** How many of a meal: Quiete's soft stepper, collapsed at zero so only + shows until the meal is added. */
 const Porzioni = memo(function Porzioni({ n, nome, onCambia }: { n: number; nome: string; onCambia: (delta: number) => void }) {
   return (
-    <Contatore
+    <QStepper
+      soft
+      collapse
       value={n}
       onChange={(v) => onCambia(v - n)}
+      label={nome}
       minusLabel={`Togli una porzione di ${nome}`}
       plusLabel={`Aggiungi ${nome}`}
       valueLabel={`${n} in lista`}
