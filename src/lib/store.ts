@@ -95,8 +95,13 @@ function setSync(s: Partial<Sync>) {
 /* ---------- talking to the Sheet ---------- */
 
 class ErroreFoglio extends Error {
-  constructor(message: string, readonly codice: boolean) { super(message); }
+  constructor(message: string, readonly codice: boolean, readonly rifiuto = false) { super(message); }
 }
+
+// What the script answers when it refuses a change for good (see esegui and the validations in
+// apps-script/Codice.gs). Any other failure (busy lock, quota, a timeout, an HTML error page) is
+// temporary: the change stays in the queue and is sent again.
+const RIFIUTI = ['richiesta', 'azione sconosciuta', 'tipo sconosciuto', 'id mancante', 'prodotto non valido', 'chiave non valida'];
 
 async function chiama(cfg: Collegamento, body: object): Promise<unknown> {
   const ctl = new AbortController();
@@ -114,7 +119,7 @@ async function chiama(cfg: Collegamento, body: object): Promise<unknown> {
     } catch {
       throw new ErroreFoglio('risposta', false);
     }
-    if (!j.ok) throw new ErroreFoglio(j.errore || 'errore', j.errore === 'codice');
+    if (!j.ok) throw new ErroreFoglio(j.errore || 'errore', j.errore === 'codice', RIFIUTI.includes(j.errore ?? ''));
     return j.dati;
   } finally {
     clearTimeout(timer);
@@ -150,7 +155,7 @@ async function sincronizza() {
       try {
         dati = await chiama(cfg, azione ?? {});
       } catch (e) {
-        if (e instanceof ErroreFoglio && !e.codice && azione) {
+        if (e instanceof ErroreFoglio && e.rifiuto && azione) {
           // The Sheet refused this change: drop it, or it would block every change after it.
           coda.shift();
           salvaCoda();
@@ -359,7 +364,18 @@ export function salvaRicetta(tipo: 'ricette' | 'salse', id: string | null, dati:
 export function eliminaRicetta(tipo: 'ricette' | 'salse', id: string) {
   cambiaDati((d) => ({ ...d, [tipo]: d[tipo].filter((r) => r.id !== id) }));
   invia({ azione: 'eliminaRicetta', tipo, id });
-  cambiaPiano((p) => (tipo === 'ricette' ? { ...p, sel: conValore(p.sel, id, null) } : { ...p, salse: conValore(p.salse, id, null) }));
+  cambiaPiano((p) => {
+    if (tipo === 'salse') {
+      const salsaDi = Object.fromEntries(Object.entries(p.salsaDi).filter(([, s]) => s !== id));
+      return { ...p, salse: conValore(p.salse, id, null), salsaDi };
+    }
+    // Forget the meal's picks too, or they pile up in the Sheet's "piano" cell.
+    const scelte = { ...p.scelte };
+    delete scelte[id];
+    const salsaDi = { ...p.salsaDi };
+    delete salsaDi[id];
+    return { ...p, sel: conValore(p.sel, id, null), scelte, salsaDi };
+  });
 }
 
 export function impostaVibrazione(on: boolean) {

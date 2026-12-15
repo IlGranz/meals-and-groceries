@@ -78,7 +78,20 @@ export const sembraBase = (nome: string) => BASE_RE.test(nome) || /aglio in polv
 
 const UNITA = 'g|gr|kg|ml|cl|l|lt|pz|pezzi|pezzo|cucchiai|cucchiaio|cucchiaini|cucchiaino|vasetti|vasetto|conf|confezioni|confezione|scatole|scatola|lattine|lattina|fette|fetta|spicchi|spicchio|mazzi|mazzo|bustine|bustina|buste|busta|bottiglie|bottiglia|vaschette|vaschetta';
 const RIGA_RE = new RegExp('^\\s*(\\d+(?:[.,]\\d+)?)\\s*(' + UNITA + ')?\\.?\\s+(?:di\\s+|d\')?(.+)$', 'i');
-const ALIAS: Record<string, string> = { gr: 'g', lt: 'l', pezzi: 'pz', pezzo: 'pz', fetta: 'fette' };
+// One spelling per unit, so "1 vasetto" and "2 vasetti" of a product merge into one line.
+const ALIAS: Record<string, string> = {
+  gr: 'g', lt: 'l', pezzi: 'pz', pezzo: 'pz',
+  fetta: 'fette', cucchiaio: 'cucchiai', cucchiaino: 'cucchiaini', vasetto: 'vasetti',
+  confezione: 'conf', confezioni: 'conf', scatola: 'scatole', lattina: 'lattine', spicchio: 'spicchi',
+  mazzo: 'mazzi', bustina: 'bustine', busta: 'buste', bottiglia: 'bottiglie', vaschetta: 'vaschette',
+};
+const SINGOLARE: Record<string, string> = {
+  fette: 'fetta', cucchiai: 'cucchiaio', cucchiaini: 'cucchiaino', vasetti: 'vasetto', scatole: 'scatola',
+  lattine: 'lattina', spicchi: 'spicchio', mazzi: 'mazzo', bustine: 'bustina', buste: 'busta',
+  bottiglie: 'bottiglia', vaschette: 'vaschetta',
+};
+/** The unit as it reads next to a quantity: "1 vasetto", "2 vasetti". */
+const unitaPer = (u: string, n: number) => (n === 1 ? SINGOLARE[u] ?? u : u);
 export const normUnita = (u: string | null | undefined) => {
   const x = String(u || '').trim().toLowerCase();
   return ALIAS[x] || x;
@@ -106,10 +119,11 @@ export function formatQta(q: number | null | undefined, unita: string): string {
   if (u === 'l') { n *= 1000; u = 'ml'; }
   if (u === 'g' && n >= 1000) return num(n / 1000, 2) + ' kg';
   if (u === 'ml' && n >= 1000) return num(n / 1000, 2) + ' l';
-  return num(n) + (u ? ' ' + u : '');
+  return num(n) + (u ? ' ' + unitaPer(u, n) : '');
 }
 
-const unaRiga = (i: Ing) => (i.qta != null ? num(Number(i.qta)) + ' ' + (i.unita ? i.unita + ' ' : '') : '') + i.nome;
+const unaRiga = (i: Ing) =>
+  (i.qta != null ? num(Number(i.qta)) + ' ' + (i.unita ? unitaPer(normUnita(i.unita), Number(i.qta)) + ' ' : '') : '') + i.nome;
 export const isGruppo = (r: Riga): r is Gruppo => Array.isArray((r as Gruppo).opzioni);
 /** A recipe line back as text, for the editor: "Pesce: 400 g nasello | 400 g merluzzo". */
 export const rigaTesto = (r: Riga) => (isGruppo(r) ? (r.scelta ? r.scelta + ': ' : '') + r.opzioni.map(unaRiga).join(' | ') : unaRiga(r));
@@ -148,7 +162,8 @@ export function costruisciLista(d: Dati): Voce[] {
       if (u === 'kg') { q *= 1000; u = 'g'; } else if (u === 'l') { q *= 1000; u = 'ml'; } else if (u === 'cl') { q *= 10; u = 'ml'; }
       q *= mult;
     }
-    const base = baseDi(ing);
+    // A product added by hand keeps its quantity even when its name looks like a house basic.
+    const base = extraId ? false : baseDi(ing);
     const k = nome.toLowerCase() + '|' + (base ? '' : u);
     let it = m.get(k);
     if (!it) {
@@ -209,7 +224,7 @@ export function leggiIngredienti(testo: string, prima: Ricetta | undefined): Rig
     const o = noti[p.nome.toLowerCase()];
     return { ...p, reparto: (o && o.reparto) || indovinaReparto(p.nome), base: o && o.base != null ? o.base : sembraBase(p.nome) };
   };
-  return testo
+  const righe = testo
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
@@ -220,6 +235,16 @@ export function leggiIngredienti(testo: string, prima: Ricetta | undefined): Rig
       if (m) { etichetta = m[1].trim(); l = m[2]; }
       return { scelta: etichetta || 'Scegli', opzioni: l.split('|').map((s) => s.trim()).filter(Boolean).map((s) => completa(leggiRiga(s))) };
     });
+  // The Sheet tells the groups of a recipe apart by their label, so two groups with the same label
+  // would come back as one: number the repeats ("Scegli", "Scegli 2").
+  const viste = new Map<string, number>();
+  for (const r of righe) {
+    if (!isGruppo(r)) continue;
+    const n = (viste.get(r.scelta.toLowerCase()) ?? 0) + 1;
+    viste.set(r.scelta.toLowerCase(), n);
+    if (n > 1) r.scelta = r.scelta + ' ' + n;
+  }
+  return righe;
 }
 
 export const pianoVuoto = (): Piano => ({ sel: {}, presi: {}, servono: {}, salse: {}, scelte: {}, salsaDi: {} });
