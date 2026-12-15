@@ -6,7 +6,7 @@ import { Copy, Send } from 'lucide-react-native';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QButton, QCard, QChip, QCheckRow, QDialog, QEmpty, QIconButton, QNumber, QSheet, QSkeleton, qFont, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
+import { QButton, QCard, QChip, QCheckRow, QDeleteButton, QEmpty, QIconButton, QNumber, QSheet, QSkeleton, qFont, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
 import { UltimaSpunta } from '../../components/UltimaSpunta';
 import { Apri, Campo, Etichetta, Illustrazione, Nota, Schermo, StatoSync } from '../../components/ui';
 import { daPrendere, formatQta, listaDi, maiuscola, messaggio, numeroWhatsApp, REPARTI, type Voce } from '../../lib/spesa';
@@ -111,7 +111,6 @@ export default function Lista() {
   const insets = useSafeAreaInsets();
   const [nuovo, setNuovo] = useState('');
   const [anteprima, setAnteprima] = useState(false);
-  const [svuota, setSvuota] = useState(false);
   const { reduce } = useQ();
   const [completion, setCompletion] = useState<Completion | null>(null);
   const root = useRef<ComponentRef<typeof View>>(null);
@@ -282,9 +281,13 @@ export default function Lista() {
             <Apri show={!!testo} gap={S[4]}>
               <QButton variant="ghost" label="Vedi il messaggio" onPress={() => setAnteprima(true)} />
             </Apri>
-            {/* Secondary on purpose: the red is for the confirmation, not for the resting screen. */}
             <View style={{ marginTop: S[4] }}>
-              <QButton variant="ghost" label="Svuota la lista" haptic="light" onPress={() => setSvuota(true)} />
+              <QDeleteButton
+                label="Svuota la lista"
+                confirmLabel="Conferma"
+                cancelLabel="Annulla"
+                onConfirm={() => { svuotaLista(); mostraToast('Lista svuotata: le ricette restano'); }}
+              />
             </View>
           </View>
         </Apri>
@@ -301,16 +304,6 @@ export default function Lista() {
       ) : null}
 
       {completion ? <UltimaSpunta key={completion.id} event={completion} onDone={finishCompletion} /> : null}
-      <QDialog
-        visible={svuota}
-        onClose={() => setSvuota(false)}
-        destructive
-        title="Svuotare la lista?"
-        message="Togli tutti i prodotti dalla lista. Le ricette e i pasti scelti restano."
-        confirmLabel="Svuota"
-        cancelLabel="Annulla"
-        onConfirm={() => { svuotaLista(); mostraToast('Lista svuotata: le ricette restano'); }}
-      />
       <QSheet visible={anteprima} onClose={() => setAnteprima(false)} label="Messaggio per WhatsApp" pages={[<Anteprima key="m" testo={testo} onCopia={copia} />]} />
     </View>
   );
