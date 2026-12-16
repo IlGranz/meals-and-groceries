@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { QButton, QCard, QEmpty, QSkeleton, qEase, useQ } from 'quiete';
+import { QButton, QCard, QEmpty, QMascotMotion, QSkeleton, qEase, useQ } from 'quiete';
+import { motion } from '../../../assets/motion/motion';
 import { Etichetta, Illustrazione, Nota, Schermo } from '../../components/ui';
 import { ingredienti, isGruppo, type Ricetta } from '../../lib/spesa';
 import { useDati } from '../../lib/store';
+import { useSchermoVisibile } from '../../lib/useSchermoVisibile';
 import { D, S } from '../../lib/theme';
 
 type Tipo = 'ricette' | 'salse';
@@ -20,12 +22,13 @@ const apri = (tipo: Tipo, id?: string) => router.push({ pathname: '/ricetta', pa
 /** `mascotte`: false when another mascot is already on the screen (one at a time). */
 function Elenco({ tipo, voci, vuoto, mascotte = true }: { tipo: Tipo; voci: Ricetta[]; vuoto: { titolo: string; testo?: string }; mascotte?: boolean }) {
   const { reduce } = useQ();
+  const visibile = useSchermoVisibile();
   if (!voci.length) {
     return (
       <View>
         {!mascotte ? null : tipo === 'ricette'
           ? <Illustrazione source={require('../../../assets/empty/meals-ricette.png')} width={132} />
-          : <Illustrazione source={require('../../../assets/poses/basket-idle.png')} width={96} ratio={1} />}
+          : <View style={{ alignSelf: 'center' }}><QMascotMotion motion={motion} size={96} paused={!visibile} tapHappy /></View>}
         <QEmpty title={vuoto.titolo} text={vuoto.testo} />
       </View>
     );
