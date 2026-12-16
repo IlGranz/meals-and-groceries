@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Text, View, type ListRenderItemInfo } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { QButton, QCard, QEmpty, QSkeleton, QStepper, qEase, qText, useQ } from 'quiete';
+import { QButton, QCard, QEmpty, QNumber, QSkeleton, QStepper, qEase, qText, useQ } from 'quiete';
 import { SceltaPasto } from '../../components/SceltaPasto';
 import { Apri, Campo, Etichetta, Illustrazione, Nota, Schermo, SchermoElenco } from '../../components/ui';
 import { cambiaPasto, cambiaSalsa, useDati } from '../../lib/store';
@@ -24,6 +24,19 @@ const metaRicetta = (r: Ricetta) => {
   const n = ingredienti(r).length;
   return [`${n} ${n === 1 ? 'ingrediente' : 'ingredienti'}`, r.porzioni ? `${r.porzioni} porz.` : '', r.note || ''].filter(Boolean).join(' · ');
 };
+
+/** "N pasti scelti: gli ingredienti sono già nella lista." The count rolls like the one on the list
+ *  (up when it grows, down when it shrinks, an undo the other way). Without picks it is one sentence. */
+function Riassunto({ scelti }: { scelti: number }) {
+  if (!scelti) return <Nota>Tocca + sui pasti che vuoi cucinare: gli ingredienti finiscono nella lista.</Nota>;
+  const resto = `${scelti === 1 ? 'pasto scelto' : 'pasti scelti'}: gli ingredienti sono già nella lista.`;
+  return (
+    <View accessible accessibilityLabel={`${scelti} ${resto}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <QNumber value={scelti} style={qText.body} color={C.inkMuted} />
+      <Text style={[qText.body, { color: C.inkMuted }]}> {resto}</Text>
+    </View>
+  );
+}
 
 type Scelte = Record<string, number> | undefined;
 
@@ -107,9 +120,6 @@ export default function Pasti() {
   }
 
   const scelti = Object.values(dati.piano.sel).reduce((a, b) => a + (b > 0 ? b : 0), 0);
-  const riassunto = scelti
-    ? `${scelti} ${scelti === 1 ? 'pasto scelto' : 'pasti scelti'}: gli ingredienti sono già nella lista.`
-    : 'Tocca + sui pasti che vuoi cucinare: gli ingredienti finiscono nella lista.';
   const ricettaAperta = aperta ? dati.ricette.find((r) => r.id === aperta.id) ?? null : null;
 
   // What comes before the first card and after the last one scrolls with the cards. These are
@@ -119,11 +129,11 @@ export default function Pasti() {
     <View style={{ gap: S[5], marginBottom: S[5] }}>
       <Campo label="Cerca una ricetta" value={cerca} onChangeText={setCerca} returnKeyType="search" autoCorrect={false} />
       {scelti || trovate.length === 0 ? (
-        <Nota>{riassunto}</Nota>
+        <Riassunto scelti={scelti} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[3] }}>
           <Illustrazione source={require('../../../assets/empty/meals-pasti.png')} width={94} />
-          <Nota style={{ flex: 1 }}>{riassunto}</Nota>
+          <View style={{ flex: 1 }}><Riassunto scelti={scelti} /></View>
         </View>
       )}
       <Apri show={trovate.length === 0}>
@@ -180,6 +190,7 @@ const Porzioni = memo(function Porzioni({ n, nome, onCambia }: { n: number; nome
     <QStepper
       soft
       collapse
+      roll
       value={n}
       onChange={(v) => onCambia(v - n)}
       label={nome}
