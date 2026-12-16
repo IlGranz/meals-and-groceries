@@ -3,10 +3,11 @@
 // buttons, the badge, the skeleton) come from Quiete.
 import { CloudAlert, CloudCheck, CloudOff, RefreshCw, type LucideIcon } from 'lucide-react-native';
 import { type ReactNode } from 'react';
-import { FlatList, Image, type ImageSourcePropType, type ImageStyle, KeyboardAvoidingView, Platform, ScrollView, Text, View, type FlatListProps, type ScrollViewProps, type ViewStyle } from 'react-native';
+import { FlatList, type ImageSourcePropType, type ImageStyle, KeyboardAvoidingView, Platform, ScrollView, Text, View, type FlatListProps, type ScrollViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { QField, QLabel, QPressable, qTabBarSpace, qText, qTopBarHeight, QUnfold } from 'quiete';
+import { QField, QLabel, QMascot, QPressable, qTabBarSpace, qText, qTopBarHeight, QUnfold } from 'quiete';
 import { C, ICON, S, TOUCH } from '../lib/theme';
+import { useSchermoVisibile } from '../lib/useSchermoVisibile';
 import type { Sync } from '../lib/store';
 
 /* ---------- the text field ---------- */
@@ -94,18 +95,9 @@ export function Nota({ children, style }: { children: ReactNode; style?: ViewSty
  *  own shape (4:3 illustrations, `ratio` 1 for the square poses; no crop, no tint) and `width` is
  *  the size in dp. Width and height are fixed so it can never grow with its container. */
 export function Illustrazione({ source, width, ratio = 4 / 3, style }: { source: ImageSourcePropType; width: number; ratio?: number; style?: ImageStyle }) {
-  return (
-    <Image
-      source={source}
-      accessible={false}
-      importantForAccessibility="no"
-      accessibilityElementsHidden
-      resizeMode="contain"
-      style={[{ width, height: width / ratio, maxWidth: '100%', alignSelf: 'center' }, style]}
-    />
-  );
+  const visibile = useSchermoVisibile();
+  return <QMascot source={source} size={width} ratio={ratio} paused={!visibile} style={[{ maxWidth: '100%', alignSelf: 'center' }, style]} />;
 }
-
 const ora = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
 /** Where the data stand, always as icon + words (Quiete: states never by color alone). Calm in
