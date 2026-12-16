@@ -34,6 +34,8 @@ function BarraSchede({ state, descriptors, emitter, navigateToTab }: BottomTabBa
   return (
     <QFloatingTabBar
       iconOnly
+      // The dimple sits low on the right: the counter on the Lista icon takes the top right.
+      dimple="bottom"
       bottomInset={insets.bottom}
       items={items}
       index={state.index}

@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { QButton, QCard, QDeleteButton, QHapticTester, QSwitch, QUnfold, qText } from 'quiete';
@@ -87,9 +88,12 @@ export default function AltroScreen() {
         </View>
       </QCard>
 
-      <Text style={[qText.caption, { color: C.inkMuted, textAlign: 'center' }]}>
-        Pasti e spesa {Constants.expoConfig?.version ?? ''}
-      </Text>
+      <View style={{ alignItems: 'center', gap: S[2] }}>
+        <QButton variant="soft" small label="Informazioni" onPress={() => router.push('/informazioni')} />
+        <Text style={[qText.caption, { color: C.inkMuted, textAlign: 'center' }]}>
+          Pasti e spesa {Constants.expoConfig?.version ?? ''}
+        </Text>
+      </View>
     </Schermo>
   );
 }

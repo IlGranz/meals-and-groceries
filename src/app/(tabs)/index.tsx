@@ -7,6 +7,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type Component
 import { AppState, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QButton, QCard, QChip, QCheckRow, QDeleteButton, QEmpty, QIconButton, QNumber, QSheet, QSkeleton, qFont, qTabBarSpace, qText, useQ, useQSheet } from 'quiete';
+import { Timbro } from '../../components/Timbro';
 import { UltimaSpunta } from '../../components/UltimaSpunta';
 import { Apri, Campo, Etichetta, Illustrazione, Nota, Schermo, StatoSync } from '../../components/ui';
 import { daPrendere, formatQta, listaDi, maiuscola, messaggio, numeroWhatsApp, REPARTI, type Voce } from '../../lib/spesa';
@@ -78,6 +79,10 @@ function segnaPronta() {
 /** "N da prendere · da M pasti". The count rolls vertically (up when it grows, down when it shrinks:
  *  10 → 9, 2 → 1, an undo the other way). On the last product it rolls to 0 first and the line turns
  *  into "Hai preso tutto" a moment later; an undo in that moment rolls it back instead. */
+// The count is the data of the screen: 19/700, its "· da N pasti" suffix 14/500 (step 15).
+const TOTALE = { ...qText.headline, ...qFont('700'), fontSize: 19, lineHeight: 26, fontVariant: ['tabular-nums' as const] };
+const SUFFISSO = { ...qFont('500'), fontSize: 14 };
+
 function Contatore({ todo, pasti }: { todo: number; pasti: number }) {
   const [atteso, setAtteso] = useState(todo === 0);
   useEffect(() => {
@@ -94,11 +99,11 @@ function Contatore({ todo, pasti }: { todo: number; pasti: number }) {
       style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' }}
     >
       {fatto ? (
-        <Text style={[qText.headline, { color: C.ink }]}>Hai preso tutto<Text style={{ color: C.inkMuted }}>{resto}</Text></Text>
+        <Text style={[TOTALE, { color: C.ink }]}>Hai preso tutto<Text style={[SUFFISSO, { color: C.inkMuted }]}>{resto}</Text></Text>
       ) : (
         <>
-          <QNumber value={todo} style={qText.headline} color={C.ink} />
-          <Text style={[qText.headline, { color: C.ink }]}> da prendere<Text style={{ color: C.inkMuted }}>{resto}</Text></Text>
+          <QNumber value={todo} style={TOTALE} color={C.ink} />
+          <Text style={[TOTALE, { color: C.ink }]}> da prendere<Text style={[SUFFISSO, { color: C.inkMuted }]}>{resto}</Text></Text>
         </>
       )}
     </View>
@@ -261,7 +266,10 @@ export default function Lista() {
           return (
             <Apri key={rep} show={g.length > 0}>
               <View style={{ gap: S[3] }}>
-                <Etichetta>{rep}</Etichetta>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: S[2] }}>
+                  <Etichetta>{rep}</Etichetta>
+                  <Timbro fatti={g.filter((v) => p.presi[v.k]).length} totale={g.length} quiet={todo === 0} />
+                </View>
                 <QCard style={{ paddingVertical: S[1] }}>{g.map((v, i) => riga(v, i, g.length))}</QCard>
               </View>
             </Apri>

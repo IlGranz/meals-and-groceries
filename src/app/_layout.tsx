@@ -70,6 +70,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ ...stack, header: (p) => <Testata {...p} />, headerTransparent: true, contentStyle: { backgroundColor: C.bg } }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="ricetta" options={{ title: 'Ricetta' }} />
+            <Stack.Screen name="informazioni" options={{ title: 'Informazioni' }} />
           </Stack>
         ) : (
           <Collega />
